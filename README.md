@@ -1,6 +1,6 @@
 # Sanitas Kart · 2.1.0
 
-A standalone, offline-capable 3D kart racer for iPhone and iPad by Helder Ferreira. The playable source is in **dist/**. There is no compilation step, framework, backend, package installation or asset download.
+A standalone, offline-capable 3D kart racer for iPhone and iPad by Helder Ferreira. The playable source is at the top of this folder, starting at **index.html**. There is no compilation step, framework, backend, package installation or asset download.
 
 ## Continue in Claude
 
@@ -16,9 +16,9 @@ Use Node.js 24 (the version used for verification). From inside this folder run
 
 Open http://127.0.0.1:8080/ in a WebGL-enabled browser. Stop with Ctrl+C. An optional port argument such as 8081 gives a fresh browser origin for testing. If Node is unavailable, Python 3 can serve the same directory with the following command.
 
-    python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
+    python3 -m http.server 8080 --bind 127.0.0.1 --directory .
 
-Opening index.html as a file will not exercise the service worker. For a real iPhone or iPad, serve the contents of dist/ at an HTTPS origin. The local preview server listens on the development computer only.
+Opening index.html as a file will not exercise the service worker. For a real iPhone or iPad, serve this folder at an HTTPS origin, for example with GitHub Pages from **main** and **/ (root)**. The local preview server listens on the development computer only.
 
 Choose a driver, customise the kart, choose a circuit and lap count, then tap **Correr**. Drag the wheel, hold the pedal to accelerate and release to coast. The item button beside the wheel lights up when usable. Keyboard equivalents are W, Up or Space for acceleration, A/D or Left/Right for steering, H for items and Escape for pause.
 
@@ -26,15 +26,16 @@ Choose a driver, customise the kart, choose a circuit and lap count, then tap **
 
     node tools/test.cjs
 
-This checks syntax and runs the suites in tests/ as separate Node processes with dist/ as their working directory. To isolate one test, enter dist/ and run a command such as **node ../tests/gameplay.cjs**. Simulations use browser and audio substitutes. See DEVICE-QA.md for the real-device checklist.
+This checks syntax and runs the suites in tests/ as separate Node processes with this folder as their working directory. To isolate one test, run a command such as **node tests/gameplay.cjs** from here. Simulations use browser and audio substitutes. See DEVICE-QA.md for the real-device checklist.
 
 ## What is included
 
-- dist/ contains the original editable scripts, HTML, styles, manifest, offline worker, five PNGs, three MP3s and six WAVs. The 3D models and animations are constructed in JavaScript.
+- The top level contains the original editable scripts, HTML, styles, manifest, offline worker, five PNGs, three MP3s and six WAVs. The 3D models and animations are constructed in JavaScript.
 - CLAUDE.md explains the architecture, rules and release process.
 - DEVICE-QA.md covers Safari, Home Screen use and regression checks.
 - tests/ and tools/ contain the test suite, test runner and local web server.
 - .openai/hosting.json is the original Sites project binding. It contains a project identifier, grants no access and is unnecessary for independent hosting.
+- .nojekyll tells GitHub Pages to publish the files without processing them.
 - SHA256SUMS records the delivered files. From this folder, use sha256sum -c SHA256SUMS on Linux or shasum -a 256 -c SHA256SUMS on macOS.
 
 The runtime matches source commit 1cda2e4bf8af51296ccfe7ce02311ad805683c77. The published address is https://sanitas-kart.lustrouspark17.chatgpt.site/ and has restricted access. This transfer contains no Git history, credentials, account invitations, device saves or private conversation logs. Sharing this archive gives the recipient a copy of the playable game. It does not update the existing installation.

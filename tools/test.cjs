@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname,'..');
-const cwd = path.join(root,'dist');
+const cwd = root;
 function run(args){
   const res = spawnSync(process.execPath,args,{cwd,stdio:'inherit'});
   if(res.status !== 0) throw res.error || Error('Failed '+args.join(' '));
