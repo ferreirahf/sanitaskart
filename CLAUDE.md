@@ -4,9 +4,9 @@ Helder Ferreira is the author. All visible game labels and messages use European
 
 ## Source map
 
-These are classic browser scripts loaded in order at the end of dist/index.html. They share globals. Moving a script to an ES module changes name visibility.
+These are classic browser scripts loaded in order at the end of index.html. They share globals. Moving a script to an ES module changes name visibility.
 
-| File under dist/ | Where to work |
+| File | Where to work |
 | --- | --- |
 | index.html, style.css | Screens, settings, podium, safe areas, HUD, sideways layout, steering wheel, pedal and item controls |
 | engine.js | WebGL Renderer, GLSL, Geometry, transforms, roster, models, decorations, wheel meshes, track layouts, world generation, weather, spectators, castle and beach actors |
@@ -34,6 +34,6 @@ localStorage uses sanitas-kart-save. IndexedDB uses SanitasKart version 1, store
 
 1. Work locally on a copy or create a branch. Run node tools/test.cjs before and after the change. These tests evaluate the local game scripts with mocks, so review their setup when renaming functions.
 2. Before releasing changed runtime files, choose a new numeric major.minor.patch version. Keep VERSION in game.js and sw.js aligned with the visible VERSÃO text and every versioned script and stylesheet URL in index.html. The offline worker checks these values. Add any new required files to its assets list and match the actual request URLs. Retest the offline suite if asset counts change.
-3. For standalone hosting, serve only the contents of dist/ together over HTTPS. Keep paths relative and serve the canonical directory root directly with query strings supported. Serve JavaScript with a valid script MIME type and serve the manifest as application/manifest+json. Avoid long-lived caching of sw.js and HTML. Retain the current access restrictions if replacing the original deployment.
+3. For standalone hosting, serve the top-level game files together over HTTPS. GitHub Pages can serve main from / (root); .nojekyll makes it publish the files as they are. Keep paths relative and serve the canonical directory root directly with query strings supported. Serve JavaScript with a valid script MIME type and serve the manifest as application/manifest+json. Avoid long-lived caching of sw.js and HTML. Retain the current access restrictions if replacing the original deployment.
 4. The worker downloads and checks the bundle, stores the page last, activates and removes older game caches. The client checks for a newer worker at startup, on reconnect and on resume. A pending reload waits until the race ends. An online URL with ?atualizar=2.1.0 bypasses the cached root for this release. The bare root is the offline entry point. Keep login pages and redirected responses out of the game cache.
 5. Verify the release on a separate test origin, including an upgrade from a previous installation. The existing Sites project requires separate authenticated access. Deploy only on the owner's instruction. Keep the previous runtime for rollback and use a higher version when shipping a rollback so existing clients recognise it.
