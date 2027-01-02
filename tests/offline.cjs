@@ -21,7 +21,7 @@ async function run(kind){let promise;events[kind]({waitUntil:p=>promise=p,data:'
  await assert.rejects(run("install"));assert(!saved.size);assert(!data.size);
  assert.equal(await (await request('')).text(),'normal browser navigation');
  assert.equal(request('auth/callback'),undefined);assert.equal(request('?code=123'),undefined);
- login=false;await run("install");await run("activate");await run('message');assert(ready);assert(!calls.includes(root+'index.html'));assert.equal(saved.size,18);
+ login=false;await run("install");await run("activate");await run('message');assert(ready);assert(!calls.includes(root+'index.html'));assert.equal(saved.size,20);
  assert.deepEqual([...data.keys()],['sanitas-kart-v1.5.0']);
  assert.equal(request('?atualizar='+version),undefined);
  const html=fs.readFileSync('index.html','utf8');
@@ -32,5 +32,5 @@ async function run(kind){let promise;events[kind]({waitUntil:p=>promise=p,data:'
  }
  for(let url of saved.keys())if(url!==root)assert((await request(url.slice(root.length),'cors')).ok);
  await run('message');assert(ready);
- console.log('Passed: sign-in HTML rejected, auth routes bypassed, clean offline navigation, 17 local assets, retry and cache migration')
+ console.log('Passed: sign-in HTML rejected, auth routes bypassed, clean offline navigation, 19 local assets, retry and cache migration')
 })().catch(e=>{console.error(e);process.exitCode=1})
