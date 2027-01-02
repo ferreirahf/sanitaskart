@@ -710,9 +710,19 @@ function kartWheel(id,side){
  w.box(side*.265,.29,0,.018,.105,.052,accent);
  w.a=new Float32Array(w.a);wheelCache.set(key,w);return w
 }
+// The blades are a separate mesh centred on their hub, so they can turn inside the fixed ring.
+let propellerMesh=null;
+function drawPropeller(ren,body,turn){
+ if(!propellerMesh){const g=propellerMesh=new Geometry(MAT.metal);g.ell(0,0,0,.12,.12,.10,'#edc44c');
+  for(let i=0;i<3;i++){const a=i*TAU/3+.3;g.ell(Math.sin(a)*.2,Math.cos(a)*.2,0,.095,.185,.03,'#eaa947',0,.4,-a)}
+  g.a=new Float32Array(g.a)}
+ const c=Math.cos(turn),s=Math.sin(turn);
+ ren.draw(propellerMesh,0,0,0,0,1,matMul(body,[c,s,0,0,-s,c,0,0,0,0,1,0,0,1.65,-1.48,1]))
+}
 function drawKart(ren,car,q,y,size,steer){
  const body=matMul(pitchModel(model(q.x,(q.y||0)+y,q.z,q.a,size),q.pitch||0),model(0,0,0,car.yaw||0));
  ren.draw(car.mesh,0,0,0,0,1,body);
+ if(car.mesh.propeller)drawPropeller(ren,body,car.spin||0);
  // Local +Z is forward. The bottom of each tyre moves towards -Z.
  const c=Math.cos(car.roll||0),s=Math.sin(car.roll||0);
  const spin=[1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1];
@@ -733,7 +743,7 @@ function makeKart(id,ds,driver=false){let key=id+':'+ds.slice().sort().join(',')
  if(ds.includes(0)){for(let s of [-1,1]){g.box(s*.737,1.06,.15,.035,.20,.80,accent);textMesh(g,'SANITAS KART',s*.765,1.13,.14,.015,'#1a3442',1)}g.box(0,1.51,-1.001,1.05,.26,.025,'#d8fa44');textMesh(g,'SANITAS KART',0,1.59,-1.024,.018,'#203b46')}
  if(ds.includes(1)){for(let s of [-1,1]){g.box(s*1.18,1.15,-.45,.85,.11,.58,'#f7e15e',s*.20,0,s*.20);g.box(s*1.54,1.23,-.52,.11,.37,.63,accent,s*.2);g.link([s*.45,.92,-.62],[s*1.15,1.20,-.52],.065,'#475f70')}}
  if(ds.includes(2)){g.as(MAT.fur);g.ell(0,1.28,.19,.51,.12,.62,'#9c4c91');g.ell(0,1.52,-.30,.55,.36,.17,'#ac5b9e');for(let s of [-1,1])g.ell(s*.45,1.31,.16,.09,.07,.42,'#e8c35e');g.as(MAT.gloss)}
- if(ds.includes(3)){g.as(MAT.metal);g.link([0,1.35,-1.00],[0,1.63,-1.44],.11,'#718f9e');g.torus(0,1.65,-1.44,.38,.045,'#597b8b',1,1,PI/2);g.ell(0,1.65,-1.48,.13,.13,.10,'#edc44c');for(let i=0;i<3;i++){let a=i*TAU/3+.3;g.ell(Math.sin(a)*.23,1.65+Math.cos(a)*.23,-1.48,.095,.24,.045,'#eaa947',0,0,-a)}g.as(MAT.gloss)}
+ if(ds.includes(3)){g.as(MAT.metal);g.link([0,1.35,-1.00],[0,1.63,-1.44],.11,'#718f9e');g.torus(0,1.65,-1.44,.44,.045,'#597b8b',1,1,PI/2,0,0,28);for(let i=0;i<3;i++){let a=i*TAU/3;g.link([0,1.65,-1.40],[Math.sin(a)*.44,1.65+Math.cos(a)*.44,-1.43],.016,'#718f9e')}g.as(MAT.gloss);g.propeller=true}
  if(ds.includes(4)){g.as(MAT.metal);g.link([0,1.84,-.64],[0,3.16,-.64],.045,'#738f9e');g.as(MAT.fur);for(let i=0;i<12;i++){let a=i*TAU/12,b=(i+1)*TAU/12;g.tri([0,3.36,-.64],[.98*Math.cos(a),2.88,-.64+.98*Math.sin(a)],[.98*Math.cos(b),2.88,-.64+.98*Math.sin(b)],i%2?'#f7f1cf':'#f26e73')}g.ell(0,3.36,-.64,.075,.09,.075,'#f6dd67');g.as(MAT.gloss)}
  if(ds.includes(5)){g.as(MAT.metal);for(let s of [-1,1]){g.link([s*.61,1.38,.67],[s*1.10,1.78,.71],.05,'#718f9e');g.ell(s*1.12,1.8,.71,.24,.16,.075,'#6b8797');g.ell(s*1.12,1.8,.65,.21,.125,.045,'#a1e2eb')}g.as(MAT.gloss)}
  decorParts.forEach((build,k)=>{if(ds.includes(k+6)){build(g);g.as(MAT.gloss)}});
