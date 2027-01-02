@@ -176,7 +176,7 @@ function drawHazards(r,ren){
   }else if(h.kind==='column'){
    if(now<h.lands){
     const u=clamp((now-h.born)/COLUMN_WARNING,0,1),fall=(h.lands-now)/.42;
-    ren.draw(warningDisc,q.x,y+.03,q.z,0,.5+1.15*u);if(Math.floor(now*9)%2||u<.55)ren.draw(warningRing,q.x,y+.07,q.z,0,1.7);
+    ren.draw(warningDisc,q.x,y+.03,q.z,0,.5+1.15*u);ren.draw(warningRing,q.x,y+.07,q.z,0,1.7+.16*Math.sin(now*22));
     if(fall<1)ren.draw(romanColumn(4.6),q.x,y-.5+34*fall*fall,q.z,h.phase)
    }else if(since<1)for(let k=0;k<6;k++){const a=k*TAU/6+h.phase,s=since*4.5;ren.draw(k%2?romanDrum():dust,q.x+Math.cos(a)*s,y+.4+4.4*since-5*since*since,q.z+Math.sin(a)*s,a+since*7,1.3-since*.9)}
    else{

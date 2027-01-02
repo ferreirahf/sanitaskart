@@ -218,8 +218,8 @@ function spaceWorld(c){
   for(let j=0;j<2;j++){
    const period=j?6.1:4.3,n=Math.floor(time/period+j*.5),u=(time/period+j*.5-n)*period/1.15;if(u>1)continue;
    const h=x=>{const v=Math.sin(n*57.3+j*19+x*91.7)*43758.5453;return v-Math.floor(v)},flat=Math.hypot(ren.dir[0],ren.dir[2])||1,f=[ren.dir[0]/flat,0,ren.dir[2]/flat],r=[-f[2],0,f[0]],way=h(1)>.5?1:-1;
-   const side=(h(2)-.5)*90-way*30+way*62*u,up=58+h(3)*22-36*u,dir=V.norm(V.add(V.mul(r,way*62),[0,-36,0])),p=V.add(V.add(ren.eye,V.mul(f,120)),V.add(V.mul(r,side),[0,up,0])),across=V.cross(dir,f),fade=Math.sin(PI*clamp(u,0,1)),l=15*fade+1;
-   tail.strength=.85*fade;ren.draw(tail,0,0,0,0,1,basis(V.mul(dir,l),f,V.mul(across,.75),V.sub(p,V.mul(dir,l*.9))));streak.strength=fade;ren.draw(streak,0,0,0,0,1,basis(V.mul(dir,2.4),f,V.mul(across,1.5),p))
+   const side=(h(2)-.5)*90-way*30+way*62*u,up=33+h(3)*9-24*u,dir=V.norm(V.add(V.mul(r,way*62),[0,-24,0])),p=V.add(V.add(ren.eye,V.mul(f,120)),V.add(V.mul(r,side),[0,up,0])),across=V.cross(dir,f),fade=Math.sin(PI*clamp(u,0,1)),l=15*fade+1;
+   tail.strength=.85*fade;ren.draw(tail,0,0,0,0,1,basis(V.mul(dir,l),f,V.mul(across,1.3),V.sub(p,V.mul(dir,l*.9))));streak.strength=fade;ren.draw(streak,0,0,0,0,1,basis(V.mul(dir,3.6),f,V.mul(across,2.4),p))
   }
  })
 }
@@ -315,13 +315,13 @@ function arcticWorld(c){
  // Poles carry strings of coloured lights along both sides of the circuit.
  const hues=['#ff3b47','#ffd23f','#45b7ff','#62e07a','#ff7bd0'],blink=[0,1,2].map(()=>{const m=new Geometry(MAT.glow);m.a=new VertexStore();return m});let n=0;
  for(const side of [-1,1]){let prev=null;for(let d=6;d<length-4;d+=11){const q=at(d,side*7.05);if(near(q.x,q.z)<6.7){prev=null;continue}const y=ground(q.x,q.z),top=[q.x,Math.max(y,q.y)+4,q.z];g.as(MAT.metal).link([q.x,y-.2,q.z],top,.08,'#4d5f86',.06,7);g.as(MAT.glow).ell(...top,.2,.2,.2,'#fff1b8',0,0,0,8);
-   if(prev){let p=prev;for(let k=1;k<=10;k++){const t=k/10,o=prev.map((v,i)=>mix(v,top[i],t));o[1]-=1.15*(1-(2*t-1)**2);const mid=at(d-11+11*t,side*7.05);if(k<10){o[0]=mid.x;o[2]=mid.z}g.as(MAT.rubber).link(p,o,.022,'#1f3a33',.022,3);if(k<10){bead(g.as(MAT.glow),o[0],o[1]-.1,o[2],.14,.2,tint(hues[n%5],.72));bead(blink[n%3],o[0],o[1]-.1,o[2],.19,.26,hues[n%5]);n++}p=o}}prev=top}}
+   if(prev){let p=prev;for(let k=1;k<=10;k++){const t=k/10,o=prev.map((v,i)=>mix(v,top[i],t));o[1]-=1.15*(1-(2*t-1)**2);const mid=at(d-11+11*t,side*7.05);if(k<10){o[0]=mid.x;o[2]=mid.z}g.as(MAT.rubber).link(p,o,.022,'#1f3a33',.022,3);if(k<10){bead(g.as(MAT.glow),o[0],o[1]-.1,o[2],.10,.15,tint(hues[n%5],.72));bead(blink[n%3],o[0],o[1]-.1,o[2],.13,.19,hues[n%5]);n++}p=o}}prev=top}}
  for(const m of blink){m.a=m.a.finish();groupWorld(m,30,0);m.still=true;m.range=90}
  // Santa's village around a giant tree at the centre.
  g.add(party,0,0,0,3.6);g.add(pole,13,0,9,1.15);for(let k=0;k<7;k++){const a=k*TAU/7+.3;g.add(cabin[k%2],24*Math.sin(a),0,20*Math.cos(a),1.15,a+PI)}for(let k=0;k<9;k++){const a=k*TAU/9;g.add(gifts[k%3],7.6*Math.sin(a),0,7.6*Math.cos(a),1.1,a)}
  scatter(c,60,36,62,12,(x,z,a,k)=>c.put(k%5===0?party:tree(0,true),x,z,1+rng()*.6,a*5));
  scatter(c,190,82,158,13,(x,z,a,k)=>c.put(k%11===0?boulder('#a9bdd6'):tree(0,true),x,z,1.2+rng()*.9,a*5));
- for(let k=0;k<30;k++){const d=length*(k+.5)/30,side=k%2?1:-1,l=side*(7.5+.5*(k%3)),q=at(d,l);if(near(q.x,q.z)<7.1)continue;const kind=k%10;
+ for(let k=0;k<46;k++){const d=length*(k+.5)/46,side=k%2?1:-1,l=side*(7.5+.5*(k%3)),q=at(d,l);if(near(q.x,q.z)<7.1)continue;const kind=k%10;
   if(kind===2||kind===7)actors.push({frames:claus(kind===7?1:0),d,lane:l,patrol:3.2,speed:1.2,rate:.7,phase:k*3,shade:.7,scale:1.15});
   else if(kind===4||kind===9)actors.push({frames:reindeer(kind===9),d,lane:side*8.4,patrol:4.5,speed:1.7,rate:.9,phase:k*2,shade:.65});
   else for(let j=0;j<2;j++)actors.push({frames:elf((k+j)%3),d:d+j*1.8,lane:l,patrol:4,speed:2,rate:1.25,phase:k*2+j*.2,shade:.42,scale:.82})
