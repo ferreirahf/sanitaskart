@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='2.4.0', $=id=>document.getElementById(id), KEY='sanitas-kart-save';
+const VERSION='2.5.0', $=id=>document.getElementById(id), KEY='sanitas-kart-save';
 const lapCount=n=>[3,4,5].includes(n)?n:3;
 let state={laps:3,driver:0,decors:[0],track:0,history:[],sound:true},db=null,reg=null,onlineReady=false;
 function validSave(x){if(!x||!Array.isArray(x.history))return false;return Number.isInteger(x.driver)&&x.driver>=0&&x.driver<roster.length&&Array.isArray(x.decors)&&x.decors.every(v=>Number.isInteger(v)&&v>=0&&v<decor.length)&&Number.isInteger(x.track)&&x.track>=0&&x.track<tracks.length&&x.history.every(h=>h&&typeof h.time==='number'&&Number.isFinite(h.time)&&h.time>=0&&Number.isInteger(h.rank)&&h.rank>=1&&h.rank<=roster.length&&Number.isInteger(h.track)&&h.track>=0&&h.track<tracks.length&&Number.isInteger(h.driver)&&h.driver>=0&&h.driver<roster.length)}
@@ -251,7 +251,7 @@ function startRace(){
   race.boxes=race.boxes.filter(b=>!f.inside(b.progress));
   for(const side of [-1,1])for(const offset of [24,75])race.boxes.push({progress:f.start+offset+rng()*8,lane:side*2.85,available:0,taken:Array(roster.length).fill(-1)})
  }
- race.rank=ranking();resetControls();updateItem(race);$('countdown').classList.remove('hidden');$('countdown').textContent='3';$('raceTip').classList.remove('hidden');$('trackHUD').textContent=forecasts[t.cfg.weather].icon+' '+t.cfg.name;$('position').innerHTML=race.rank+'<span>/'+racers.length+'</span>';$('lap').innerHTML='1<span>/'+race.laps+'</span>';$('clock').textContent='00:00.00';$('speed').textContent='0';$('speedBar').style.width='0%';$('confetti').replaceChildren();show('race');ensureAudio();tone(400,.14,.12)}
+ race.rank=ranking();resetControls();updateItem(race);$('countdown').classList.remove('hidden');$('countdown').textContent='3';$('raceTip').classList.remove('hidden');$('raceTip').textContent=poopRain(race)?'Chuva de cocós! Os pequeninos que caem do céu não dão pontos.':'Cada cocó dos adversários vale 10 pontos. Apanha caixas para usar objetos!';$('trackHUD').textContent=forecasts[t.cfg.weather].icon+' '+t.cfg.name;$('position').innerHTML=race.rank+'<span>/'+racers.length+'</span>';$('lap').innerHTML='1<span>/'+race.laps+'</span>';$('clock').textContent='00:00.00';$('speed').textContent='0';$('speedBar').style.width='0%';$('confetti').replaceChildren();show('race');ensureAudio();tone(400,.14,.12)}
 function formatTime(s){let m=Math.floor(s/60),ss=Math.floor(s%60),d=Math.floor((s%1)*100);return String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')+'.'+String(d).padStart(2,'0')}
 function ranking(){let r=race,pl=r.player;return 1+r.racers.filter(a=>a!==pl&&(a.finish!==null?(pl.finish===null||a.finish<pl.finish):pl.finish===null&&a.progress>pl.progress)).length}
 function tickRace(dt){let r=race;if(!r||r.paused||r.finished)return;let t=r.track,p=r.player;
@@ -261,7 +261,7 @@ function tickRace(dt){let r=race;if(!r||r.paused||r.finished)return;let t=r.trac
  let steps=Math.ceil(dt*90),step=dt/steps;
  r.elapsed-=dt;
  for(let n=0;n<steps;n++){
-  r.elapsed+=step;advanceItems(r);traffic(r,step,controls);collectBox(r);updateDrops(r);
+  r.elapsed+=step;advanceItems(r);traffic(r,step,controls);collectBox(r);updateDrops(r);updatePoopRain(r);
   if(p.progress>=r.laps*t.length){r.elapsed-=Math.max(0,p.progress-r.laps*t.length)/Math.max(.001,p.speed);break}
  }
  updateItem(r);
@@ -317,6 +317,46 @@ function exhaustTrail(r,ren){
   ren.draw(miniPoop,q.x,q.y+.082+Math.max(0,y),q.z,q.a+PI+.3*Math.sin(age*12),scale)
  }
 }
+// Tiny poops that fall on the road in this weather. They have no face, are much smaller
+// than exhaust drops, and never touch the score or the speed of a kart.
+const rainPoop=new Geometry(MAT.gloss);
+rainPoop.ell(0,.10,0,.22,.11,.20,'#7d3d20',0,0,0,7);
+rainPoop.ell(0,.22,0,.155,.095,.145,'#9a5229',0,0,0,7);
+rainPoop.ell(.015,.32,0,.095,.075,.09,'#b06734',0,0,0,6);
+rainPoop.ell(.04,.395,0,.045,.065,.045,'#bd7540',0,0,-.4,5);
+const RAIN_FALL=1.05,RAIN_LIFE=3.6,RAIN_SPLAT=.7;
+function poopRain(r){return r.track.cfg.weather==='poop'&&r.track.cfg.shape!==4}
+function rainHeight(age){return 12*Math.max(0,1-age/RAIN_FALL)}
+function updatePoopRain(r,random=Math.random){
+ if(!poopRain(r))return;
+ const now=r.elapsed,p=r.player,rain=r.rain||(r.rain=[]);
+ if(now>=(r.nextRain||0)){
+  r.nextRain=now+.09+.07*random();
+  rain.push({progress:p.progress+9+random()*49,lane:(random()*2-1)*4.7,born:now,spin:random()*TAU,size:.62+.3*random()})
+ }
+ for(let i=rain.length-1;i>=0;i--){
+  const d=rain[i],age=now-d.born;
+  if(age>=RAIN_LIFE||(d.hit!=null&&now-d.hit>=RAIN_SPLAT)){rain.splice(i,1);continue}
+  if(d.hit!=null||rainHeight(age)>1.5)continue;
+  for(const car of r.racers){
+   if(car.finish!==null||flying(car,r)||Math.abs(gap(car,d,r.track.length))>1.2||Math.abs(car.lane-d.lane)>1.1||separatePaths(r.track,car,d))continue;
+   d.hit=now;if(car===p)tone(190,.09,.05);break
+  }
+ }
+}
+function drawPoopRain(r,ren){
+ if(!r.rain)return;
+ for(const d of r.rain){
+  const age=r.elapsed-d.born,q=r.track.at(d.progress,d.lane),x=q.x-ren.eye[0],z=q.z-ren.eye[2];
+  if(x*x+z*z>54*54||x*ren.dir[0]+z*ren.dir[2]<-2)continue;
+  // Squash on landing, and flatten completely under a kart.
+  const land=age-RAIN_FALL,flat=d.hit!=null?.16:land>0&&land<.3?1-.45*Math.sin(PI*land/.3):1;
+  const end=d.hit!=null?RAIN_SPLAT-(r.elapsed-d.hit):RAIN_LIFE-age,size=d.size*clamp(end*4,.01,1);
+  const m=model(q.x,q.y+.08+rainHeight(age),q.z,d.spin+(land<0?age*5:0),size),wide=1+(1-flat)*.75;
+  for(let k=0;k<3;k++){m[k]*=wide;m[k+4]*=flat;m[k+8]*=wide}
+  ren.draw(rainPoop,0,0,0,0,1,m)
+ }
+}
 function roadPose(t,d,lane){
  const q=t.at(d,lane),back=t.at(d-1,lane),front=t.at(d+1,lane);
  q.pitch=-Math.atan2(front.y-back.y,Math.hypot(front.x-back.x,front.z-back.z));
@@ -331,7 +371,7 @@ function renderRace(dt){if(!race||!raceRenderer)return;let r=race,t=r.track,p=r.
  for(let a of r.racers){if(a.finish!==null&&a!==p)continue;let q=roadPose(t,a.progress,a.lane);if(a!==p&&Math.hypot(q.x-v.x,q.z-v.z)>95)continue;if(isSmall(a,r))continue;const base=pitchModel(model(q.x,q.y+.071,q.z,q.a,.92),q.pitch),air=a===p?lift:altitude(r,a);
   if(air<2)ren.draw(shadow,0,0,0,0,1,base);
   if(t.cfg.weather==='sunny'&&!t.fork)drawKartShadow(ren,matMul(base,model(0,0,0,a.yaw||0)),q.a+(a.yaw||0),q.pitch||0,air,.92);
-  drawKart(ren,a,q,.09+(a===p?lift:altitude(r,a)),.87,wheelSteer(r,a,q))}drawItems(r,ren,v,lift);drawHammer(r,ren,v);exhaustTrail(r,ren);drawGhosts(r,ren);if(t.cfg.shape!==4)drawWeather(ren,t.cfg.weather,r.sceneTime||0);drawMap()}
+  drawKart(ren,a,q,.09+(a===p?lift:altitude(r,a)),.87,wheelSteer(r,a,q))}drawItems(r,ren,v,lift);drawHammer(r,ren,v);exhaustTrail(r,ren);drawPoopRain(r,ren);drawGhosts(r,ren);if(t.cfg.shape!==4)drawWeather(ren,t.cfg.weather,r.sceneTime||0);drawMap()}
 function drawMap(){let c=$('minimap'),ctx=c.getContext('2d'),t=race.track,scale=Math.min((c.width-35)/(t.cfg.rx*2.35),(c.height-28)/(t.cfg.rz*2.35));let tr=(p)=>[c.width/2+p[0]*scale,c.height/2-p[2]*scale];ctx.clearRect(0,0,c.width,c.height);ctx.beginPath();t.pts.forEach((p,i)=>{
  let [x,y]=tr(p);
  if(t.fork?.inside(t.ls[i]))y+=t.fork.offset(t.ls[i])*scale;
