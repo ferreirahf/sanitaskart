@@ -1,4 +1,4 @@
-const VERSION='2.3.0', CACHE='sanitas-kart-v'+VERSION;
+const VERSION='2.5.0', CACHE='sanitas-kart-v'+VERSION;
 const root=new URL('./',self.registration.scope).href;
 const assets=['style.css','engine.js','game.js','manifest.webmanifest','kart-180.png','kart-192.png','kart-512.png','cheer.wav','oh.wav','smash.wav','thunder.wav','plop.wav','wind.wav','physics.js','menu.mp3','motor.mp3','race.mp3'].map(file=>root+file+(/\.(js|css)$/.test(file)?'?v='+VERSION:''));
 let preparing;
