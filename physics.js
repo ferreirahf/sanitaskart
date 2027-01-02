@@ -37,11 +37,13 @@ function traffic(r,dt,input){
    a.speed=clamp(a.speed+dt*((input.gas||cruise)?13.5:-(6.4+.12*a.speed)),0,a.max);
    if(a.stunUntil>r.elapsed)a.speed=0;
    else if(a.slowUntil>r.elapsed)a.speed=Math.min(a.speed,7);
+   if(a.dragUntil>r.elapsed)a.speed=Math.min(a.speed,a.dragCap);
    lateral=dir*Math.min(a.speed*.85,2.8+a.speed*.145);
    if(!cruise&&Math.abs(a.lane)>=limit-.02&&a.lane*dir>0)a.speed=Math.max(0,a.speed-21*dt);
   }else{
    let target=a.baseLane+Math.sin(a.progress*.041+a.seed)*1.12;
    let cap=a.stunUntil>r.elapsed?0:a.slowUntil>r.elapsed?7:cruise?a.max:a.max*(.955+.06*Math.sin(a.progress*.037+a.seed));
+   if(a.dragUntil>r.elapsed)cap=Math.min(cap,a.dragCap);
    a.speed=Math.min(cap,a.speed+dt*9.4);
    for(let b of cars)if(a!==b&&solid(a,r)&&solid(b,r)){
     let d=gap(a,b,L);
@@ -50,6 +52,7 @@ function traffic(r,dt,input){
      target=b.lane+side*(W+.75);break
     }
    }
+   if(r.hazards)target=hazardDodge(r,a,target,limit);
    lateral=a.stunUntil>r.elapsed?0:clamp((target-a.lane)*1.7,-4.4,4.4)
   }
   let x=clamp(a.lane+lateral*dt,-limit,limit);
@@ -60,6 +63,7 @@ function traffic(r,dt,input){
    const edge=Math.min(1.23,Math.abs(a.lane)+6*dt);
    x=path*Math.max(edge,path*x)
   }
+  if(r.hazards)x=hazardSide(r,a,x);
   for(let b of cars)if(a!==b&&solid(a,r)&&solid(b,r)&&Math.abs(gap(a,b,L))<D-1e-6&&Math.abs(x-b.lane)<W){
    if(Math.abs(x-b.lane)<W-.0001)impact(a,b);
    x=b.lane+Math.sign(a.lane-b.lane)*W
@@ -68,6 +72,7 @@ function traffic(r,dt,input){
   a.yaw=mix(a.yaw||0,clamp((x-a.lane)/dt*.035,-.2,.2),Math.min(1,dt*11));a.lane=x;
   a.step=a.speed*dt
  }
+ if(r.hazards)for(const a of cars)hazardBrake(r,a,dt);
  // Propagate stopping distances through queues, including across the lap seam.
  for(let k=0;k<cars.length;k++){
   let changed=false;

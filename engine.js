@@ -11,7 +11,7 @@ class VertexStore{
 }
 // Surface materials. Geometry stores the id inside the blue channel (blue + 2*id) and
 // the GPU upload moves it to the alpha byte. Ids 1-5 are textured from above as ground.
-const MAT={plain:0,grass:1,asphalt:2,sand:3,paving:4,icing:5,foliage:6,bark:7,stone:8,rock:9,gloss:10,metal:11,glass:12,rubber:13,water:14,glow:15,sky:16,blob:17,fur:18,crumb:19};
+const MAT={plain:0,grass:1,asphalt:2,sand:3,paving:4,icing:5,foliage:6,bark:7,stone:8,rock:9,gloss:10,metal:11,glass:12,rubber:13,water:14,glow:15,sky:16,blob:17,fur:18,crumb:19,space:20};
 class Geometry{
  constructor(mat=0){this.a=[];this.mat=mat}
  v(p,n,c){this.a.push(p[0],p[1],p[2],n[0],n[1],n[2],c[0],c[1],c[2]+2*this.mat)}
@@ -57,7 +57,9 @@ const LIGHTS={
  sunny:{sun:[2.55,2.14,1.54],sky:[.42,.59,.90],low:[.29,.27,.21]},
  rain:{sun:[.30,.33,.37],sky:[.80,.90,1.02],low:[.34,.36,.38]},
  snow:{sun:[1.15,1.06,.94],sky:[.50,.62,.86],low:[.40,.46,.58]},
- castle:{sun:[.62,.47,.40],sky:[.60,.52,.86],low:[.42,.30,.34]}
+ castle:{sun:[.62,.47,.40],sky:[.60,.52,.86],low:[.42,.30,.34]},
+ space:{sun:[1.95,1.80,1.62],sky:[.62,.58,1.02],low:[.50,.36,.72]},
+ arctic:{sun:[1.02,.84,.80],sky:[.46,.56,.92],low:[.40,.42,.62]}
 };
 // A small tiling noise texture drives every surface: fine height, broad clouds, and the slope of the height.
 let noiseData=null;
@@ -122,9 +124,28 @@ vec3 mirror(vec3 d){
  vec3 c=heaven(d);
  return mix(vec3(.24,.27,.22)*fog*1.3,c,smoothstep(-.09,.05,d.y));
 }
+// Deep space: nebulas from the shared noise, and one star per cell on the faces of a cube.
+vec3 cosmos(vec3 d){
+ vec3 w=d*d;w*=w;w/=w.x+w.y+w.z;
+ vec4 a=texture2D(noise,d.yz*.21+.13)*w.x+texture2D(noise,d.xz*.21+.47)*w.y+texture2D(noise,d.xy*.21+.71)*w.z;
+ vec4 b=texture2D(noise,d.yz*.63+.7)*w.x+texture2D(noise,d.xz*.63+.2)*w.y+texture2D(noise,d.xy*.63+.4)*w.z;
+ float mass=a.g*.72+b.g*.28,hue=b.r*.35+a.a*.5+.5*sin(d.x*2.3+d.y*3.1+d.z*1.7);
+ float cloud=smoothstep(.46,.82,mass);
+ vec3 gas=mix(mix(vec3(.12,.30,.78),vec3(.62,.16,.70),smoothstep(-.1,.5,hue)),vec3(.95,.38,.34),smoothstep(.45,1.0,hue));
+ vec3 c=vec3(.022,.020,.062)+gas*(cloud*.62+.05)+vec3(1.,.80,.86)*.34*pow(cloud,3.);
+ vec3 m=abs(d);vec2 q=m.x>m.y&&m.x>m.z?d.yz/m.x:m.y>m.z?d.xz/m.y+5.:d.xy/m.z+11.;
+ q*=26.;vec2 id=floor(q),f=fract(q)-.5;
+ float h=fract(sin(dot(id,vec2(12.9898,78.233)))*43758.5453),k=fract(h*71.3),s=fract(h*913.7);
+ vec2 o=(vec2(k,s)-.5)*.66;
+ float r=length(f-o),size=mix(.030,.105,pow(s,5.));
+ float star=(1.-smoothstep(size*.45,size,r))+.32*pow(s,5.)*(1.-smoothstep(0.,.32,r));
+ c+=star*step(.36,h)*mix(vec3(.72,.84,1.),vec3(1.,.86,.66),k)*(.78+.22*sin(time*(1.2+2.*k)+h*40.));
+ return c;
+}
 void main(){
  float mt=C.a;
  vec3 v=normalize(eye-P);
+ if(mt>19.5){gl_FragColor=vec4(cosmos(-v),1.);return;}
  if(mt>15.5&&mt<16.5){
   vec3 d=-v,c=heaven(d);
   float cover=mix(.55,.28,max(env.y,env.x*.7));
@@ -688,8 +709,15 @@ const tracks=[
 {name:'Floresta',theme:'Natureza',emoji:'🌲',sky:'#9edcf5',ground:'#609c69',road:'#6b7771',edge:'#e5ce9c',map:'#437b58',desc:'Cogumelos, pinheiros e trilhos pela floresta.',rx:94,rz:68,shape:2},
 {name:'Cidade',theme:'Urbano',emoji:'🏙️',sky:'#a7cbe9',ground:'#7e98a4',road:'#445568',edge:'#eac663',map:'#456b9e',desc:'Curvas apertadas entre arranha-céus.',rx:94,rz:68,shape:3},
 {name:'Castelo Assombrado',theme:'Mistério',emoji:'🏰',sky:'#403260',ground:'#38354e',road:'#75445f',edge:'#ffba5d',map:'#722e78',desc:'Escolhe o corredor da esquerda ou da direita. Ambos levam à meta.',rx:94,rz:68,shape:4},
-{name:'Praia',theme:'Litoral',emoji:'🏖️',sky:'#7ddcfa',ground:'#ffe09c',road:'#bf854e',edge:'#09bdb9',map:'#25bcb9',desc:'Curvas à beira-mar, caranguejos e castelos de areia.',rx:94,rz:68,shape:5}
+{name:'Praia',theme:'Litoral',emoji:'🏖️',sky:'#7ddcfa',ground:'#ffe09c',road:'#bf854e',edge:'#09bdb9',map:'#25bcb9',desc:'Curvas à beira-mar, caranguejos e castelos de areia.',rx:94,rz:68,shape:5},
+{name:'Selva',theme:'Aventura',emoji:'🐒',sky:'#a5dcc9',ground:'#4f8a45',road:'#8a6d4e',edge:'#f0c045',map:'#2c6b45',desc:'Macacos atiram bananas, e há cobras e elefantes a atravessar a pista.',tip:'Foge das bananas! Cuidado com os elefantes e as cobras na pista.',rx:94,rz:68,shape:6},
+{name:'Espaço',theme:'Universo',emoji:'🪐',sky:'#15123a',ground:'#0b0a22',road:'#8a7dff',edge:'#8ff5ff',map:'#3b2a86',desc:'Uma pista arco-íris entre planetas, nebulosas e estrelas cadentes.',rx:94,rz:68,shape:7,weather:'sunny',forecast:{icon:'🌌',label:'Espaço'}},
+{name:'Império Romano',theme:'História',emoji:'🏛️',sky:'#a9d4f2',ground:'#b3a468',road:'#9d9484',edge:'#c9302c',map:'#a8553a',desc:'Templos, legionários e acampamentos. Atenção aos pilares que caem do céu!',tip:'Foge das sombras no chão: caem pilares do céu! Cuidado com os soldados.',rx:94,rz:68,shape:8},
+{name:'Natal',theme:'Polo Norte',emoji:'🎄',sky:'#4a6aa6',ground:'#e6f0fa',road:'#8499b4',edge:'#d93644',map:'#33639a',desc:'O Pai Natal, a Mãe Natal, o Rodolfo e os duendes, sempre com neve.',tip:'Há árvores de Natal no meio da pista. Desvia-te!',rx:94,rz:68,shape:9,weather:'snow'}
 ];
+// Some circuits always keep the same sky, whatever the forecast says.
+const trackWeather=(i,weather)=>tracks[i].weather||weather;
+const trackForecast=(i,weather)=>tracks[i].forecast||forecasts[trackWeather(i,weather)];
 function randGen(seed){return()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}}
 const layouts=[
  [[0,47],[42,47],[75,46],[75,12],[36,9],[39,-14],[76,-25],[61,-57],[14,-55],[-10,-33],[-41,-59],[-76,-41],[-72,-5],[-36,1],[-69,26],[-52,47],[-23,47]],
@@ -697,7 +725,11 @@ const layouts=[
  [[0,50],[34,50],[65,29],[34,7],[82,-4],[76,-44],[36,-61],[12,-29],[-14,-68],[-54,-56],[-78,-25],[-37,-12],[-42,12],[-79,23],[-60,60],[-30,50]],
  [[0,54],[28,54],[40,53],[42,20],[79,20],[79,-12],[80,-55],[48,-55],[21,-55],[19,-27],[-16,-27],[-18,-57],[-53,-57],[-76,-49],[-76,-14],[-43,-14],[-42,14],[-75,15],[-75,54],[-34,54]],
  [[0,54],[30,54],[65,54],[76,35],[76,5],[42,4],[42,-24],[76,-25],[76,-58],[42,-58],[14,-58],[-15,-58],[-48,-58],[-77,-58],[-77,-24],[-46,-24],[-46,5],[-77,6],[-77,39],[-61,54],[-33,54]],
- [[0,48],[37,48],[57,66],[85,36],[72,4],[43,-8],[74,-32],[65,-62],[26,-57],[4,-33],[-26,-68],[-68,-55],[-88,-19],[-52,-1],[-80,32],[-58,62],[-30,48]]
+ [[0,48],[37,48],[57,66],[85,36],[72,4],[43,-8],[74,-32],[65,-62],[26,-57],[4,-33],[-26,-68],[-68,-55],[-88,-19],[-52,-1],[-80,32],[-58,62],[-30,48]],
+ [[0,50],[32,52],[62,60],[84,40],[60,20],[34,8],[48,-12],[80,-12],[85,-44],[54,-62],[26,-44],[4,-58],[-26,-64],[-46,-42],[-76,-50],[-86,-20],[-54,-8],[-38,12],[-66,26],[-78,50],[-42,54]],
+ [[0,52],[40,50],[78,58],[86,22],[52,14],[28,-6],[56,-24],[86,-40],[62,-64],[22,-58],[-8,-36],[-34,-60],[-72,-62],[-86,-28],[-52,-18],[-44,12],[-82,18],[-76,54],[-38,50]],
+ [[0,54],[34,54],[66,58],[84,34],[66,14],[52,-4],[80,-24],[74,-54],[40,-58],[16,-44],[-12,-58],[-44,-62],[-78,-50],[-80,-18],[-54,-4],[-70,22],[-80,50],[-42,56]],
+ [[0,50],[36,50],[70,46],[84,16],[56,2],[34,-16],[62,-34],[68,-62],[28,-64],[2,-42],[-24,-64],[-62,-64],[-84,-34],[-56,-20],[-40,2],[-74,12],[-84,42],[-50,56],[-26,50]]
 ];
 function routePoint(obj,t){let d=.48/layouts[obj.shape].length;return V.add(V.mul(curve(obj,t),.4),V.mul(V.add(curve(obj,t-d),curve(obj,t+d)),.3))}
 function curve(obj,t){
@@ -719,7 +751,11 @@ const hills=[
  [[.23,.14,10],[.55,.106,6],[.78,.11,8]],
  [[.34,.14,8],[.76,.12,6]],
  [[.2,.073,2.7],[.52,.083,2.9],[.81,.071,2.6]],
- [[.25,.1,5],[.57,.14,6],[.82,.076,4]]
+ [[.25,.1,5],[.57,.14,6],[.82,.076,4]],
+ [[.24,.11,7],[.50,.10,5],[.78,.12,9]],
+ [[.22,.13,10],[.50,.11,7],[.77,.13,11]],
+ [[.22,.11,6],[.56,.12,8],[.83,.07,4]],
+ [[.26,.12,7],[.55,.1,6],[.79,.1,8]]
 ];
 function roadHeight(index,progress,length){
  const u=((progress%length)+length)%length/length;
@@ -744,7 +780,7 @@ const tint=(c,f)=>color(c).map(v=>clamp(v*f,0,1)),blendColor=(a,b,t)=>{a=color(a
 function makeLand(index,pts,ls,length){
  const spots=[];
  for(let j=0;j<pts.length-1;j+=2)spots.push([pts[j][0],pts[j][2],roadHeight(index,ls[j],length)]);
- const ease=e=>.82*e*e/(e+2.2),peaks=[30,24,40,0,0,0][index];
+ const ease=e=>.82*e*e/(e+2.2),peaks=[30,24,40,0,0,0,46,0,20,38][index];
  function survey(x,z){
   let near=1e9,low=1e9,high=0,height=0;
   for(const [a,b,h] of spots){
@@ -763,9 +799,9 @@ function makeLand(index,pts,ls,length){
   const sharp=index===1?n*n*1.5:Math.pow(n,1.5)*1.45;
   return peaks*t*t*(3-2*t)*(.22+1.35*sharp)*clamp((centre-64)/14,0,1)
  }
- const ground=(x,z)=>{if(index===4)return 0;const q=survey(x,z);return q.bank+range(x,z,q.d)};
+ const ground=(x,z)=>{if(index===4||index===7)return 0;const q=survey(x,z);return q.bank+range(x,z,q.d)};
  function mesh(g,cfg,floor,i,weather){
-  if(i===4)return;
+  if(i===4||i===7)return;
   const base=color(cfg.ground),step=3,x0=-150,z0=-129,nx=101,nz=87,ys=new Float32Array(nx*nz);
   for(let a=0;a<nx;a++)for(let b=0;b<nz;b++){
    const q=survey(x0+a*step,z0+b*step);
@@ -783,7 +819,7 @@ function makeLand(index,pts,ls,length){
   if(!peaks)return;
   // Mountain ring, coloured by height and steepness with shared smooth normals.
   const turns=132,rings=17,at=[];
-  const high=['#8d8a7c','#fbe6ee','#6f7a68'][i],rock=['#77736a','#e29bbd','#5d665a'][i],wood=['#5f7f5b','#e9a5c6','#3f6e3d'][i];
+  const [high,rock,wood]={0:['#8d8a7c','#77736a','#5f7f5b'],1:['#fbe6ee','#e29bbd','#e9a5c6'],2:['#6f7a68','#5d665a','#3f6e3d'],6:['#6d8a5c','#5b6b4c','#2f6b37'],8:['#c9b98a','#a3946c','#8c9455'],9:['#ffffff','#9db4d2','#d9e6f5']}[i];
   for(let a=0;a<turns;a++){
    const u=a*TAU/turns,line=[];
    for(let b=0;b<rings;b++){
@@ -970,9 +1006,10 @@ function torchlight(a,at,length){
 }
 function sprinkleSet(){return ['#f9df66','#54cfc4','#ff5f92','#8f8cf2','#ffffff'].map((c,i)=>{const m=new Geometry(MAT.gloss);for(let k=0;k<3;k++)m.box(.35*Math.cos(k*2.1+i),.05,.35*Math.sin(k*2.1+i),.09,.09,.34,c,k*1.3+i);return m})}
 function buildTrack(i,weather='sunny'){
+ weather=trackWeather(i,weather);
  if(trackCache[i]?.cfg.weather===weather)return trackCache[i];
  const cfg={...tracks[i],weather};
- if(weather==='snow'){cfg.sky='#b6cfe2';if(i<4)cfg.ground='#e2eff7'}
+ if(weather==='snow'){if(i!==9)cfg.sky='#b6cfe2';if(i<4||i>5)cfg.ground='#e2eff7'}
  if(weather==='rain'){
   cfg.sky='#8297ac';cfg.ground=color(cfg.ground).map(v=>v*.8);
   cfg.road=color(cfg.road).map(v=>v*.76)
@@ -986,15 +1023,15 @@ function buildTrack(i,weather='sunny'){
   }
   return {x:x0,z:z0,a:heading,y:roadHeight(i,s,length)}}
  function P(s,l,y=.045){let o=at(s,l);return [o.x,y+(Math.abs(l)<=6.4?o.y:0),o.z]}
- const floor=[MAT.grass,MAT.icing,MAT.grass,MAT.paving,MAT.paving,MAT.sand][i],detail=new Geometry();detail.a=new VertexStore();
+ const space=i===7,floor=[MAT.grass,MAT.icing,MAT.grass,MAT.paving,MAT.paving,MAT.sand,MAT.grass,MAT.space,MAT.grass,MAT.sand][i],detail=new Geometry();detail.a=new VertexStore();
  const land=makeLand(i,pts,ls,length),{ground}=land;
  // The ground slab comes first. Hills and verges are laid over it.
- g.as(floor).box(0,-.17,0,480,.3,460,cfg.ground);
+ g.as(floor).box(0,space?-34:-.17,0,480,.3,460,cfg.ground);
  const road=color(cfg.road);
  // Tyre wear darkens two bands in each direction; the crown and the verges stay lighter.
  const lanes=[-5.2,-3.9,-2.9,-1.7,-.7,.7,1.7,2.9,3.9,5.2],wear=[.90,1.0,.80,.82,1.05,1.05,.82,.80,1.0,.90];
  function roadStrip(s,e){for(let k=0;k<9;k++){const c=wear[k],d=wear[k+1],a=road.map(v=>v*c),b=road.map(v=>v*d),p=P(s,lanes[k]),q=P(e,lanes[k]),r=P(e,lanes[k+1]),t=P(s,lanes[k+1]);g.blend(p,q,r,a,a,b);g.blend(p,r,t,a,b,b)}}
- const surface=[MAT.asphalt,MAT.icing,MAT.asphalt,MAT.asphalt,MAT.stone,MAT.sand][i];g.as(surface);
+ const surface=[MAT.asphalt,MAT.icing,MAT.asphalt,MAT.asphalt,MAT.stone,MAT.sand,MAT.sand,MAT.glow,MAT.paving,MAT.asphalt][i];g.as(surface);
  for(let j=0;j<N;j++){let s=ls[j],e=j===N-1?length-.0001:ls[j+1];let shade=j%3===0?1.014:1;if(fork&&(fork.inside(s)||fork.inside(e))){
    for(const side of [-1,1]){
     const l=side*width/2,m=side*.0001,col=side===1?'#326376':'#81435d';
@@ -1002,11 +1039,11 @@ function buildTrack(i,weather='sunny'){
     if(side<0)g.quad(a,b,c,d,col);else g.quad(d,c,b,a,col);
     g.quad(P(s,side*.13,.07),P(e,side*.13,.07),P(e,side*.24,.07),P(s,side*.24,.07),side>0?'#64fff3':'#ffb450')
    }
-  }else roadStrip(s,e);g.as(MAT.paving);for(let side of [-1,1]){g.quad(P(s,side*width/2,.055),P(e,side*width/2,.055),P(e,side*(width/2+.63),.055),P(s,side*(width/2+.63),.055),Math.floor(s/2)%2===0?'#f8f2de':i===1?'#e06f99':i===2?'#b0764c':'#d95657');g.quad(P(s,side*(width/2-.23),.065),P(e,side*(width/2-.23),.065),P(e,side*(width/2-.10),.065),P(s,side*(width/2-.10),.065),'#e9edf0')}g.as(surface)}
- g.as(MAT.paving);for(let s=5;s<length-3;s+=7)if(!fork||(!fork.inside(s)&&!fork.inside(s+2.7)))g.quad(P(s,-.08,.07),P(s+2.7,-.08,.07),P(s+2.7,.08,.07),P(s,.08,.07),'#c4cbd0');
+  }else if(space){rainbowStrip(g,P,s,e);continue}else roadStrip(s,e);g.as(MAT.paving);for(let side of [-1,1]){g.quad(P(s,side*width/2,.055),P(e,side*width/2,.055),P(e,side*(width/2+.63),.055),P(s,side*(width/2+.63),.055),Math.floor(s/2)%2===0?'#f8f2de':i===1?'#e06f99':i===2?'#b0764c':'#d95657');g.quad(P(s,side*(width/2-.23),.065),P(e,side*(width/2-.23),.065),P(e,side*(width/2-.10),.065),P(s,side*(width/2-.10),.065),'#e9edf0')}g.as(surface)}
+ g.as(MAT.paving);for(let s=5;s<length-3;s+=7)if(!space)if(!fork||(!fork.inside(s)&&!fork.inside(s+2.7)))g.quad(P(s,-.08,.07),P(s+2.7,-.08,.07),P(s+2.7,.08,.07),P(s,.08,.07),'#c4cbd0');
  const verges=[];
  // Retaining banks below raised road edges, with a continuous shoulder.
- for(let j=0;j<N;j++){
+ if(!space)for(let j=0;j<N;j++){
   const a=ls[j],b=ls[j+1];
   if(!at(a).y&&!at(b).y){verges[0]=verges[2]=null;continue}
   for(const side of [-1,1]){
@@ -1028,7 +1065,7 @@ function buildTrack(i,weather='sunny'){
  // start checkerboard
  g.as(MAT.paving);
  for(let row=0;row<3;row++)for(let k=0;k<12;k++)g.quad(P(-1.5+row*.65,-width/2+k*width/12,.086),P(-.85+row*.65,-width/2+k*width/12,.086),P(-.85+row*.65,-width/2+(k+1)*width/12,.086),P(-1.5+row*.65,-width/2+(k+1)*width/12,.086),(k+row)%2?'#172d44':'#f9f8e9');
- let gate=at(0),gp=new Geometry(MAT.gloss);for(let x of [-6.25,6.25]){gp.box(x,2.7,0,.60,5.4,.65,i===1?'#f0a2be':'#eaeadd');gp.box(x,.45,0,1.3,.9,1.35,cfg.edge);gp.box(x,4.7,0,.70,.38,.72,'#3b586e')}gp.box(0,5.45,0,13,.83,.66,'#1b3853');gp.box(0,5.91,0,13.2,.15,.68,cfg.edge);for(let k=0;k<13;k++){gp.box(k-6,5.46,.36,.91,.38,.035,k%2?'#dce9e7':'#263f56');gp.box(k-6,5.46,-.36,.91,.38,.035,k%2?'#dce9e7':'#263f56')}g.add(gp,gate.x,0,gate.z,1,gate.a);
+ let gate=at(0),gp=new Geometry(MAT.gloss);for(let x of [-6.25,6.25]){gp.box(x,2.7,0,.60,5.4,.65,i===1?'#f0a2be':space?'#5b4bd6':'#eaeadd');gp.box(x,.45,0,1.3,.9,1.35,cfg.edge);gp.box(x,4.7,0,.70,.38,.72,'#3b586e')}gp.box(0,5.45,0,13,.83,.66,'#1b3853');gp.box(0,5.91,0,13.2,.15,.68,cfg.edge);for(let k=0;k<13;k++){gp.box(k-6,5.46,.36,.91,.38,.035,k%2?'#dce9e7':'#263f56');gp.box(k-6,5.46,-.36,.91,.38,.035,k%2?'#dce9e7':'#263f56')}g.add(gp,gate.x,0,gate.z,1,gate.a);
  const decorations=[];
  // Keep the entire footprint beyond the kerb, including roof and window overhangs.
  function cityClear(x,z,radius){
@@ -1079,9 +1116,12 @@ function buildTrack(i,weather='sunny'){
   else put(tree(i===0?(k%3?1:0):(k%5?0:1),true),x,z,1.1+rng()*.9,a)
  }
  }
- const trims=['#16b6e4','#fb5689','#fbba37','#ff7355','#e7ab48','#38dcd7'],trim=trims[i];
+ const trims=['#16b6e4','#fb5689','#fbba37','#ff7355','#e7ab48','#38dcd7','#f0c045','#8ff5ff','#c9302c','#e0353f'],trim=trims[i];
  function roadside(m,s,l,scale=1,angle=0){let q=at(s,l);g.add(m,q.x,Math.abs(l)<=6.4?q.y:ground(q.x,q.z),q.z,scale,q.a+angle)}
- for(let side of [-1,1])for(let s=2;s<length-3;s+=4){
+ // Places where animals or soldiers may walk over the road: clear, fairly straight, without rails.
+ const crossings=i===6||i===8?findCrossings(at,length,(x,z)=>land.survey(x,z).d):[];
+ if(!space)for(let side of [-1,1])for(let s=2;s<length-3;s+=4){
+  if(crossings.some(d=>Math.abs(s+2-d)<5))continue;
   const l=side*6.28;
   let a=at(s,l),b=at(s+3.94,l),mid=at(s+1.97,l),yaw=Math.atan2(b.x-a.x,b.z-a.z),len=Math.hypot(b.x-a.x,b.z-a.z);
   let bend=Math.sin(at(s+9).a-at(s-3).a);
@@ -1175,11 +1215,11 @@ function buildTrack(i,weather='sunny'){
   }
  }
  if(fork)forkWalls(g,at,fork,length);
- const scenery=i===4?castleWorld(g.as(MAT.stone),at,length,P,cfg):i===5?beachWorld(g.as(MAT.plain),at,length,pts,rng,ground,tree,detail):null;
+ const scenery=i===4?castleWorld(g.as(MAT.stone),at,length,P,cfg):i===5?beachWorld(g.as(MAT.plain),at,length,pts,rng,ground,tree,detail):i>5?newWorlds[i]({g:g.as(MAT.plain),at,length,pts,rng,ground,tree,bush,boulder,detail,put,crossings,cfg,near:(x,z)=>land.survey(x,z).d}):null;
  g.a=g.a.finish();if(i===4)torchlight(g.a,at,length);groupWorld(g);
- g.still=true;g.env={light:i===4?'castle':weather,snow:weather==='snow'?[1,1,1,1,0,.5][i]:0,wet:weather==='rain'&&i!==4?1:0,indoor:i===4?1:0,sunView:i===4?null:sunView(pts)};
+ g.still=true;g.env={light:i===4?'castle':space?'space':i===9?'arctic':weather,snow:weather==='snow'?[1,1,1,1,0,.5][i]??(i===9?.8:1):0,wet:weather==='rain'&&i!==4?1:0,indoor:i===4?1:0,sunView:i===4||space?null:sunView(pts)};
  detail.a=detail.a.finish();detail.still=true;detail.range=58;if(detail.a.length)groupWorld(detail,15,0);else detail.tiles=new Map();
-trackCache.fill(null);let result={cfg,pts,ls,length,at,geom:g,detail,ground,width,N,scenery,fork};if(!scenery)populate(result,i,i===0?airplane():null);trackCache[i]=result;return result
+trackCache.fill(null);let result={cfg,pts,ls,length,at,geom:g,detail,ground,width,N,scenery,fork,crossings};if(!scenery)populate(result,i,i===0?airplane():null);trackCache[i]=result;return result
 }
 function stageGeometry(){let g=new Geometry(MAT.gloss);
  for(let j=0;j<52;j++){let a=j*TAU/52,x=7*Math.sin(a),z=7*Math.cos(a);

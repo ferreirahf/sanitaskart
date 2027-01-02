@@ -1,6 +1,6 @@
 const fs=require('fs'),assert=require('assert'),el={},document={getElementById(id){return el[id]??={style:{},handlers:{},classList:{add(){},remove(){},toggle(){}},addEventListener(k,f){this.handlers[k]=f},setAttribute(){},setPointerCapture(){},getBoundingClientRect(){return {left:0,top:0,width:160,height:160}}}},addEventListener(){},querySelectorAll(){return[]}},navigator={userAgent:'iPhone'},localStorage={getItem(){}},Audio=function(){},requestAnimationFrame=()=>{},addEventListener=()=>{};
 let innerWidth=844,innerHeight=390;
-eval(['engine','physics','game'].map(x=>fs.readFileSync(x+'.js','utf8')).join('\n')+`
+eval(['engine','worlds','hazards','physics','game'].map(x=>fs.readFileSync(x+'.js','utf8')).join('\n')+`
 state.sound=false;current='race';
 const node=()=>({children:[],style:{},handlers:{},classList:{add(){},remove(){},toggle(){}},addEventListener(){},setAttribute(){},append(...a){this.children.push(...a)},replaceChildren(){this.children=[]},getContext(){return {drawImage(){}}}});
 document.createElement=node;
@@ -17,7 +17,7 @@ for(let id=0;id<11;id++){
 console.log('Podium animation checks passed',count);
 page='tracks';current='menu';let args;
 menuRenderer={begin(...a){args=a},draw(){}};
-for(let idx=0;idx<6;idx++){
+for(let idx=0;idx<tracks.length;idx++){
  state.track=idx;selectedWeather='snow';const t=buildTrack(idx,selectedWeather);
  let min=Infinity;
  for(let asp of [.45,.78,1,1.6])for(let n=0;n<24;n++){
