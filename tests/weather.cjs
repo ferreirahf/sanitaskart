@@ -14,10 +14,11 @@ for(let i=0;i<6;i++){
   Math.random=random;
   assert.equal(selectedWeather,weather);
   assert(el.stageTag.textContent.includes(forecasts[weather].label));
-  let t=buildTrack(i,selectedWeather);assert(t.geom.a.every(Number.isFinite));
-  startRace();assert.strictEqual(t,race.track);assert.equal(race.track.cfg.weather,weather);
+  let t=buildTrack(i,selectedWeather,selectedCourse);assert(t.geom.a.every(Number.isFinite));
+  startRace();assert(t===race.track);assert.equal(race.track.cfg.weather,weather);
   assert(el.trackHUD.textContent.includes(forecasts[weather].icon));
-  if(length)assert.equal(length,t.length);length=t.length;
+  // Weather never alters the course. The random course itself changes on each visit.
+  const plain=makeCourse(i,7).raceLength;if(length)assert.equal(length,plain);length=plain;assert.equal(t.seed,selectedCourse);assert(selectedCourse>0);
   let vertices=0,gl=new Proxy({drawArrays:(a,b,c)=>vertices=c},{get:(t,k)=>t[k]||(()=>{})});
   drawWeather({gl,loc:{},weather:{loc:{}}},weather,1);assert.equal(vertices,[0,13200,9300][k]);
   console.log(t.cfg.name,weather,'OK')
