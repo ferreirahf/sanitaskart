@@ -1,6 +1,6 @@
 const fs=require('fs'),assert=require('assert');
 // Random courses: every seed is drivable, keeps its loops and corners apart and its road clear.
-eval(['engine.js','physics.js'].map(x=>fs.readFileSync(x,'utf8')).join('\n')+`
+eval(['engine.js','worlds.js','hazards.js','physics.js'].map(x=>fs.readFileSync(x,'utf8')).join('\n')+`
 const seeds=Array.from({length:60},(_,k)=>1+k*7919*104729%4294967294);
 for(let i=0;i<tracks.length;i++){
  const shapes=new Set();let loops=0,corners=0;

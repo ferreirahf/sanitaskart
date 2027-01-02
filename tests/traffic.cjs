@@ -1,7 +1,7 @@
 const fs=require('fs'),assert=require('assert');
-eval(['engine.js','physics.js'].map(x=>fs.readFileSync(x,'utf8')).join('\n')+`
+eval(['engine.js','worlds.js','hazards.js','physics.js'].map(x=>fs.readFileSync(x,'utf8')).join('\n')+`
 let car=(progress,lane,speed=24)=>({progress,lane,speed,baseLane:lane,seed:0,max:32,finish:null});
-for(let i=0;i<6;i++){
+for(let i=0;i<tracks.length;i++){
  let t=buildTrack(i),tight=1000;
  for(let k=0;k<t.length;k+=.2)tight=Math.min(tight,2/Math.abs(Math.sin(t.at(k+1).a-t.at(k-1).a)));
  console.log(i,'length',t.length,'min radius',tight,'MB',t.geom.a.byteLength/1e6);

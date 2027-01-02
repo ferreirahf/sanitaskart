@@ -1,6 +1,6 @@
 const fs=require('fs'),assert=require('assert'),el={},document={getElementById(id){return el[id]??={style:{},handlers:{},classList:{add(){},remove(){},toggle(){}},addEventListener(k,f){this.handlers[k]=f},setAttribute(){},setPointerCapture(){},getBoundingClientRect(){return {left:0,top:0,width:160,height:160}}}},addEventListener(){},querySelectorAll(){return[]}},navigator={userAgent:'iPhone'},localStorage={getItem(){}},Audio=function(){},requestAnimationFrame=()=>{},addEventListener=()=>{};
 let innerWidth=844,innerHeight=390;
-eval(['engine','physics','game'].map(x=>fs.readFileSync(x+'.js','utf8')).join('\n')+`
+eval(['engine','worlds','hazards','physics','game'].map(x=>fs.readFileSync(x+'.js','utf8')).join('\n')+`
 state.sound=false;current='race';
 const node=()=>({children:[],style:{},handlers:{},classList:{add(){},remove(){},toggle(){}},addEventListener(){},setAttribute(){},append(...a){this.children.push(...a)},replaceChildren(){this.children=[]},getContext(){return {drawImage(){}}}});
 document.createElement=node;
@@ -34,7 +34,7 @@ for(const side of [-1,1]){
 }
 console.log('Both routes, rejoin, scoring, self, duplicate, airborne, cross-corridor, expiry and lap seam passed');
 startRace();assert.equal(race.points,0);assert.equal(el.score.textContent,'0');
-for(let i=0;i<6;i++){
+for(let i=0;i<tracks.length;i++){
  state.track=i;startRace();r=race;t=r.track;p=r.player;
  assert(t.at(0).y===0&&t.at(t.length).y===0);
  let high=0;

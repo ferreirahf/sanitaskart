@@ -1,6 +1,6 @@
 const fs=require('fs'),assert=require('assert'),el={},document={getElementById(id){return el[id]??={style:{},handlers:{},classList:{add(){},remove(){},toggle(){}},addEventListener(k,f){this.handlers[k]=f},setAttribute(){},setPointerCapture(){},replaceChildren(){},getBoundingClientRect(){return {left:0,top:0,width:160,height:160}}}},addEventListener(){},querySelectorAll(){return[]}},navigator={userAgent:'iPhone'},localStorage={getItem(){}},Audio=function(){},requestAnimationFrame=()=>{},addEventListener=()=>{};
 let innerWidth=844,innerHeight=390;
-eval(['engine','physics','game'].map(x=>fs.readFileSync(x+'.js','utf8')).join('\n')+`
+eval(['engine','worlds','hazards','physics','game'].map(x=>fs.readFileSync(x+'.js','utf8')).join('\n')+`
 state.sound=false;current='race';raceRenderer={};
 for(let i=0;i<6;i++){
  state.track=i;selectedWeather='poop';startRace();
