@@ -705,7 +705,7 @@ function advanceHammer(r,p){
 function drawHammer(r,ren,pos,p=r.player){
  const h=p.swing;if(!h)return;
  const time=r.elapsed-h.start,angle=pos.a+(p.yaw||0);
- const handX=[.92,.8,.69,.67,.75,.75,.75,.74,.88,.8,.91][p.id];
+ const handX=[.92,.8,.69,.67,.75,.75,.75,.74,.88,.8,.91,.96,.74][p.id];
  const hand=offRoad(pos,-.548*handX,1.56,.12,angle),away=V.sub(offRoad(pos,0,1,0),[pos.x,pos.y,pos.z]);
  const q=h.target?r.track.at(h.target.progress,h.target.lane):r.track.at(p.progress+3.1,p.lane);
  const u=clamp(time/.27,0,1),k=u*u,back=clamp((time-.31)/.34,0,1);
