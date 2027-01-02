@@ -29,7 +29,7 @@ class Geometry{
 }
 function matMul(a,b){let r=new Float32Array(16);for(let c=0;c<4;c++)for(let i=0;i<4;i++)r[c*4+i]=a[i]*b[c*4]+a[4+i]*b[c*4+1]+a[8+i]*b[c*4+2]+a[12+i]*b[c*4+3];return r}
 function perspective(fov,a,n,f){let q=1/Math.tan(fov/2);return new Float32Array([q/a,0,0,0,0,q,0,0,0,0,(f+n)/(n-f),-1,0,0,(2*f*n)/(n-f),0])}
-function look(eye,target){let z=V.norm(V.sub(eye,target)),x=V.norm(V.cross([0,1,0],z)),y=V.cross(z,x);return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-V.dot(x,eye),-V.dot(y,eye),-V.dot(z,eye),1])}
+function look(eye,target,up=[0,1,0]){let z=V.norm(V.sub(eye,target)),x=V.norm(V.cross(up,z)),y=V.cross(z,x);return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-V.dot(x,eye),-V.dot(y,eye),-V.dot(z,eye),1])}
 function model(x,y,z,a=0,s=1){let c=Math.cos(a)*s,q=Math.sin(a)*s;return new Float32Array([c,0,-q,0,0,s,0,0,q,0,c,0,x,y,z,1])}
 const skyShell=new Geometry(MAT.sky).box(0,30,0,450,188,450,[1,1,1]);
 function groupWorld(mesh,size=30,ground=12){
@@ -339,12 +339,12 @@ class Renderer{
   this.shadowFor=null;
   gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.clearDepth(1);
  }
- begin(eye,target,sky='#87bbd6',fov=47,far=220,near=.05){
+ begin(eye,target,sky='#87bbd6',fov=47,far=220,near=.05,up){
   this.eye=eye;this.dir=V.norm(V.sub(target,eye));this.isRace=far===335;
   const g=this.gl,c=this.canvas,dpr=Math.min(devicePixelRatio||1,1.5)*this.scale,w=Math.max(2,Math.round(c.clientWidth*dpr)),h=Math.max(2,Math.round(c.clientHeight*dpr));
   if(c.width!==w||c.height!==h){c.width=w;c.height=h}
   g.viewport(0,0,w,h);const fc=color(sky);g.clearColor(...fc,1);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);g.useProgram(this.pr);
-  this.vp=matMul(perspective(fov*PI/180,w/h,near,far*1.25),look(eye,target));
+  this.vp=matMul(perspective(fov*PI/180,w/h,near,far*1.25),look(eye,target,up));
   // Horizontal wedge used to skip tiles outside the picture.
   const flat=Math.hypot(this.dir[0],this.dir[2])||1;
   this.wedge=this.isRace&&flat>.8?{x:this.dir[0]/flat,z:this.dir[2]/flat,slope:Math.tan(fov*PI/360)*w/h*1.12}:null;
@@ -365,6 +365,10 @@ class Renderer{
   }else g.bindBuffer(g.ARRAY_BUFFER,o.b);
   g.vertexAttribPointer(0,3,g.FLOAT,false,24,0);g.vertexAttribPointer(1,3,g.SHORT,true,24,12);g.vertexAttribPointer(2,4,g.UNSIGNED_BYTE,true,24,20);
   return o
+ }
+ // Free the memory of a circuit that is no longer shown. Each race has a new one.
+ release(...meshes){
+  for(const mesh of meshes){const o=this.cache.get(mesh);if(o){this.gl.deleteBuffer(o.b);this.cache.delete(mesh)}}
  }
  // The circuit never moves, so its shadows are drawn once and reused by every frame.
  castShadows(geom){
@@ -840,7 +844,7 @@ function drawPropeller(ren,body,turn){
  ren.draw(propellerMesh,0,0,0,0,1,matMul(body,[c,s,0,0,-s,c,0,0,0,0,1,0,0,1.65,-1.48,1]))
 }
 function drawKart(ren,car,q,y,size,steer){
- const body=matMul(pitchModel(model(q.x,(q.y||0)+y,q.z,q.a,size),q.pitch||0),model(0,0,0,car.yaw||0));
+ const body=matMul(pitchModel(model(...offRoad(q,0,y,0),q.a,size),q.pitch||0),model(0,0,0,(car.yaw||0)+(q.skew||0)));
  ren.draw(car.mesh,0,0,0,0,1,body);
  if(car.mesh.propeller)drawPropeller(ren,body,car.spin||0);
  // Local +Z is forward. The bottom of each tyre moves towards -Z.
@@ -920,6 +924,126 @@ function curve(obj,t){
  let axis=k=>w.reduce((sum,c,h)=>sum+c*pts[(j+h+n-1)%n][k]/6,0)*1.25;
  return [axis(0),0,axis(1)]
 }
+// Every race gets its own course. A seed adds tight corners and vertical loops to the
+// plain layout. Seed 0 is the plain layout.
+// Ground distance follows the flat route and places scenery. Race progress also counts
+// the way round each loop, so it is longer. makeCourse returns both and converts between them.
+const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+const LOOP_SIDE=6.7,LOOP_LEAD=24,LOOP_ROOM=7.6;
+// Stretches of ground [from,to] of the plain layout that must keep their shape, for loops and
+// for corners, and a test that keeps corners within their side of the castle walls.
+function quietZones(i,pts,ls,length){
+ if(i!==4)return {loops:[],corners:[],allow:()=>true};
+ const fork=castleFork(length),{enter,leave}=castleRoute(pts,ls,fork);
+ return {
+  // Loops are taller than the castle roof, so they stay outdoors.
+  loops:[[enter-19,leave+19]],
+  corners:[[enter-22,enter+22],[fork.start-14,fork.end+12],[leave-22,leave+22]],
+  allow:(z,d)=>d>enter&&d<leave?z<GATE_Z-14:z>GATE_Z+22
+ }
+}
+// Four tight arcs out to one side and back again, as offsets along and across a straight.
+function bendShape(rng){
+ const radius=9.5+rng()*1.7,turn=(58+rng()*20)*PI/180,flat=3+rng()*6,side=rng()<.5?-1:1,step=.25,ease=14;
+ const arc=Math.round(radius*turn/step),turns=[];
+ const add=(n,v)=>{for(let k=0;k<n;k++)turns.push(v)};
+ add(ease,0);for(const d of [1,-1,0,-1,1])add(d?arc:Math.round(flat/step),side*d*step/radius);add(ease,0);
+ // Ease the steering in and out of each arc.
+ const points=[];let heading=0,x=0,z=0;
+ for(let k=0;k<turns.length;k++){
+  let sum=0;for(let j=-6;j<=6;j++)sum+=turns[k+j]||0;
+  heading+=sum/13;x+=Math.cos(heading)*step;z+=Math.sin(heading)*step;
+  if(k%4===3)points.push([x,z])
+ }
+ points.forEach((p,k)=>p[1]-=z*(k+1)/points.length);
+ return {points,span:x}
+}
+function planCourse(i,seed){
+ const N=800,base=[],bs=[0];
+ for(let j=0;j<=N;j++){const p=routePoint(tracks[i],j/N);base.push(p);if(j)bs.push(bs[j-1]+Math.hypot(p[0]-base[j-1][0],p[2]-base[j-1][2]))}
+ const total=bs[N];
+ if(!seed)return {pts:base,ls:bs,length:total,loops:[],corners:[],shift:d=>d};
+ const rng=randGen(seed>>>0);for(let k=0;k<5;k++)rng();
+ const index=d=>{let lo=0,hi=N;while(hi-lo>1){const m=(hi+lo)>>1;if(bs[m]<=d)lo=m;else hi=m}return lo};
+ const spot=d=>{const k=index(d),f=(d-bs[k])/(bs[k+1]-bs[k]),a=base[k],b=base[k+1];return [mix(a[0],b[0],f),mix(a[2],b[2],f)]};
+ const facing=d=>{const a=spot(Math.max(0,d-1.5)),b=spot(Math.min(total-.01,d+1.5));return Math.atan2(b[0]-a[0],b[1]-a[1])};
+ const straight=(a,b,most)=>{const h=facing((a+b)/2);for(let d=a;d<=b;d+=3)if(Math.abs(Math.sin((facing(d)-h)/2))>Math.sin(most/2))return false;return true};
+ const quiet=quietZones(i,base,bs,total),taken=[],moved=[];
+ const free=(a,b,zones)=>[...taken,...zones].every(([c,d])=>b<c-5||a>d+5);
+ const clear=(list,a,b)=>list.every(([x,z])=>{
+  if(Math.abs(x)>122||Math.abs(z)>100||Math.hypot(x/1.15,z)<33)return false;
+  for(let j=0;j<N;j+=3)if((bs[j]<a-26||bs[j]>b+26)&&(base[j][0]-x)**2+(base[j][2]-z)**2<625)return false;
+  return moved.every(p=>(p[0]-x)**2+(p[1]-z)**2>625)
+ });
+ const loops=[],corners=[];
+ const wantedLoops=rng()<.45?2:1,wantedCorners=2+Math.floor(rng()*3);
+ for(let n=0;n<(loops.length?400:4000)&&loops.length<wantedLoops;n++){
+  const A=8.6+rng()*1.7,B=A*.32,start=46+rng()*(total-106),end=start+PI*B,a=start-LOOP_LEAD,b=end+LOOP_LEAD;
+  if(!free(a,b,quiet.loops)||!straight(start-4,end+4,.45)||!straight(a,b,1.7))continue;
+  let high=0;for(let d=a;d<=b;d+=4)high=Math.max(high,roadHeight(i,d,total));if(high>7.5)continue;
+  const sides=[];for(let d=a;d<=b;d+=5){const [x,z]=spot(d),h=facing(d);for(const l of [-LOOP_SIDE,LOOP_SIDE])sides.push([x+Math.cos(h)*l,z-Math.sin(h)*l])}
+  if(!clear(sides,a,b))continue;
+  taken.push([a,b]);moved.push(...sides);loops.push({A,B,base:start,advance:PI*B,size:TAU*A})
+ }
+ for(let n=0;n<400&&corners.length<wantedCorners;n++){
+  const shape=bendShape(rng),a=24+rng()*(total-50-shape.span),b=a+shape.span;
+  if(!free(a,b,quiet.corners)||!straight(a,b,1.5))continue;
+  const points=shape.points.map(([u,v])=>{const [x,z]=spot(a+u),h=facing(a+u);return [x+Math.cos(h)*v,z-Math.sin(h)*v]});
+  if(!clear(points,a,b)||!points.every(p=>quiet.allow(p[1],a)))continue;
+  // Reject a fold where an existing bend would squeeze the new one.
+  let folded=false;
+  for(let k=6;k<points.length;k++){
+   const [p,q,r]=[points[k-6],points[k-3],points[k]],u=Math.atan2(q[0]-p[0],q[1]-p[1]),v=Math.atan2(r[0]-q[0],r[1]-q[1]),l=Math.hypot(r[0]-p[0],r[1]-p[1])/2;
+   if(Math.abs(Math.sin(v-u))/l>1/8.4)folded=true
+  }
+  if(folded)continue;
+  taken.push([a,b]);moved.push(...points);corners.push({a,b,points})
+ }
+ corners.sort((p,q)=>p.a-q.a);loops.sort((p,q)=>p.base-q.base);
+ const pts=[];let j=0;
+ for(const c of corners){
+  for(;j<=N&&bs[j]<c.a-.4;j++)pts.push(base[j]);
+  c.first=pts.length;for(const [x,z] of c.points)pts.push([x,0,z]);c.last=pts.length-1;
+  while(bs[j]<c.b+.4)j++
+ }
+ for(;j<=N;j++)pts.push(base[j]);
+ const ls=[0];for(let k=1;k<pts.length;k++)ls.push(ls[k-1]+Math.hypot(pts[k][0]-pts[k-1][0],pts[k][2]-pts[k-1][2]));
+ // Ground distance, on the finished course, of a place on the plain layout outside the corners.
+ const shift=d=>{let extra=0;for(const c of corners)if(d>=c.b)extra+=ls[c.last]-ls[c.first]-(c.b-c.a);return d+extra};
+ for(const l of loops)l.start=shift(l.base);
+ return {pts,ls,length:ls[ls.length-1],loops,corners:corners.map(c=>({from:ls[c.first],to:ls[c.last]})),shift}
+}
+const courseCache=new Map();
+function makeCourse(i,seed=0){
+ const key=i+':'+seed;if(courseCache.has(key))return courseCache.get(key);
+ const plan=planCourse(i,seed),{loops,length}=plan;
+ let extra=0;
+ for(const l of loops){l.end=l.start+l.advance;l.from=l.start+extra;l.to=l.from+l.size;extra+=l.size-l.advance}
+ const wrap=(d,n)=>((d%n)+n)%n,whole=length+extra;
+ plan.raceLength=whole;
+ // The place on a loop that a distance from its foot reaches. The radius is widest at the foot.
+ plan.onLoop=p=>{
+  const s=wrap(p,whole);
+  for(const l of loops)if(s>l.from&&s<l.to){
+   const d=s-l.from;let t=d/l.A;for(let k=0;k<4;k++)t-=(l.A*t+l.B*Math.sin(t)-d)/(l.A+l.B*Math.cos(t));
+   return {loop:l,turn:t,part:d/l.size}
+  }
+  return null
+ };
+ plan.toGround=p=>{const s=wrap(p,whole);let d=s;for(const l of loops)if(s>=l.to)d-=l.size-l.advance;else if(s>l.from)return l.start+(s-l.from)/l.size*l.advance;return d};
+ plan.toRace=d=>{const g=wrap(d,length);let p=g;for(const l of loops)if(g>=l.end)p+=l.size-l.advance;else if(g>l.start)return l.from+(g-l.start)/l.advance*l.size;return p};
+ // The road swings to one side before a loop and returns from the other after it.
+ plan.offset=g=>{for(const l of loops){const mid=(l.start+l.end)/2;if(g<=mid&&g>l.start-LOOP_LEAD)return -LOOP_SIDE*smooth((g-l.start+LOOP_LEAD)/LOOP_LEAD);if(g>mid&&g<l.end+LOOP_LEAD)return LOOP_SIDE*smooth((l.end+LOOP_LEAD-g)/LOOP_LEAD)}return 0};
+ const around=(g,reach)=>{let most=0;for(const l of loops){const d=Math.max(0,l.start-4-g,g-l.end-4);most=Math.max(most,1-smooth(d/reach))}return most};
+ // Scenery stands this much further out beside a loop, and hills flatten around it.
+ plan.room=g=>LOOP_ROOM*around(g,LOOP_LEAD+6);
+ plan.flat=g=>{let d=1e9;for(const l of loops)d=Math.min(d,Math.max(0,l.start-LOOP_LEAD-10-g,g-l.end-LOOP_LEAD-10));return smooth(d/44)};
+ plan.beside=(g,margin=0)=>loops.some(l=>g>l.start-margin&&g<l.end+margin);
+ plan.corner=p=>{const g=plan.toGround(p);return plan.corners.some(c=>g>c.from&&g<c.to)};
+ plan.calm=(p,margin=0)=>{const g=plan.toGround(p);return !plan.beside(g,LOOP_LEAD+margin)&&!plan.corners.some(c=>g>c.from-margin&&g<c.to+margin)};
+ if(courseCache.size>40)courseCache.clear();
+ courseCache.set(key,plan);return plan
+}
 const trackCache=[];
 const forecasts={
  sunny:{icon:'☀️',label:'Sol'},rain:{icon:'🌧️',label:'Chuva'},snow:{icon:'❄️',label:'Neve'},poop:{icon:'💩',label:'Chuva de cocós'}
@@ -951,6 +1075,16 @@ function pitchModel(m,angle){
  const c=Math.cos(angle),s=Math.sin(angle);
  return matMul(m,[1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1])
 }
+// Only loops set q.tilt. There, "up" means away from the road surface, which may point down.
+function offRoad(q,x,y,z,angle=q.a){
+ const c=Math.cos(q.tilt||0),s=Math.sin(q.tilt||0),p=rot([x,0,z],angle-q.a),d=rot([p[0],y*c-p[2]*s,y*s+p[2]*c],q.a);
+ return [q.x+d[0],(q.y||0)+d[1],q.z+d[2]]
+}
+// Draw something standing on the road, whichever way up the road is.
+function drawOn(ren,mesh,q,height,angle=q.a,size=1){
+ if(!q.tilt)return ren.draw(mesh,q.x,q.y+height,q.z,angle,size);
+ ren.draw(mesh,0,0,0,0,1,matMul(pitchModel(model(...offRoad(q,0,height,0),q.a,size),q.tilt),model(0,0,0,angle-q.a+q.skew)))
+}
 // Smooth value noise on the plane, for landforms.
 function lumps(x,z){
  const i=Math.floor(x),j=Math.floor(z),u=x-i,v=z-j,h=(a,b)=>{const t=Math.sin(a*127.1+b*311.7)*43758.5453;return t-Math.floor(t)};
@@ -959,9 +1093,9 @@ function lumps(x,z){
 }
 const tint=(c,f)=>color(c).map(v=>clamp(v*f,0,1)),blendColor=(a,b,t)=>{a=color(a);b=color(b);return a.map((v,i)=>mix(v,b[i],clamp(t,0,1)))};
 // Land around the road: banks that carry the hills, then a range rising beyond the circuit.
-function makeLand(index,pts,ls,length,castle=null){
+function makeLand(index,pts,ls,rise,castle=null){
  const spots=[];
- for(let j=0;j<pts.length-1;j+=2)spots.push([pts[j][0],pts[j][2],castle?0:roadHeight(index,ls[j],length)]);
+ for(let j=0;j<pts.length-1;j+=2)spots.push([pts[j][0],pts[j][2],castle?0:rise(ls[j])]);
  const ease=e=>.82*e*e/(e+2.2),peaks=[30,24,40,0,34,0,46,0,20,38][index];
  function survey(x,z){
   let near=1e9,low=1e9,high=0,height=0;
@@ -1188,9 +1322,9 @@ function torchlight(a,lamps){
  }
 }
 function sprinkleSet(){return ['#f9df66','#54cfc4','#ff5f92','#8f8cf2','#ffffff'].map((c,i)=>{const m=new Geometry(MAT.gloss);for(let k=0;k<3;k++)m.box(.35*Math.cos(k*2.1+i),.05,.35*Math.sin(k*2.1+i),.09,.09,.34,c,k*1.3+i);return m})}
-function buildTrack(i,weather='sunny'){
+function buildTrack(i,weather='sunny',seed=0){
  weather=trackWeather(i,weather);
- if(trackCache[i]?.cfg.weather===weather)return trackCache[i];
+ if(trackCache[i]?.cfg.weather===weather&&trackCache[i].seed===seed)return trackCache[i];
  const cfg={...tracks[i],weather};
  if(weather==='snow'){if(i!==9)cfg.sky='#b6cfe2';if(i!==5)cfg.ground='#e2eff7'}
  if(weather==='poop')cfg.sky='#cbb78f';
@@ -1198,17 +1332,46 @@ function buildTrack(i,weather='sunny'){
   cfg.sky='#8297ac';cfg.ground=color(cfg.ground).map(v=>v*.8);
   cfg.road=color(cfg.road).map(v=>v*.76)
  }
- let N=800,pts=[],ls=[0],g=new Geometry,rng=randGen(932+i*609),width=10.4;g.a=new VertexStore();for(let j=0;j<=N;j++){let p=routePoint(cfg,j/N);pts.push(p);if(j)ls.push(ls[j-1]+Math.hypot(p[0]-pts[j-1][0],p[2]-pts[j-1][2]))}let length=ls[N];
- const fork=i===4?castleFork(length):null,castle=fork?castleRoute(pts,ls,fork):null;
- function at(dist,lane=0){let s=((dist%length)+length)%length,lo=0,hi=N;while(hi-lo>1){let m=(hi+lo)>>1;if(ls[m]<=s)lo=m;else hi=m}let f=(s-ls[lo])/(ls[hi]-ls[lo]),a=pts[lo],b=pts[hi],x=mix(a[0],b[0],f),z=mix(a[2],b[2],f),heading=Math.atan2(b[0]-a[0],b[2]-a[2]);const x0=x+Math.cos(heading)*lane,z0=z-Math.sin(heading)*lane;
+ const course=makeCourse(i,seed),{loops,length}=course,pts=course.pts.slice(),ls=course.ls.slice(),N=pts.length-1;
+ let g=new Geometry,rng=randGen(932+i*609),width=10.4;g.a=new VertexStore();
+ const fork=i===4?castleFork(length,course.shift(272)):null,castle=fork?castleRoute(course.pts,course.ls,fork):null;
+ const rise=s=>roadHeight(i,s,length)*(loops.length?course.flat(((s%length)+length)%length):1);
+ // Headings at each road point, blended between points so karts glide round tight corners.
+ const turns=seed?pts.map((_,j)=>{const a=pts[j?j-1:N-1],b=pts[j<N?j+1:1];return Math.atan2(b[0]-a[0],b[2]-a[2])}):null;
+ // A place on the ground. Lanes within the road follow it; wider ones make room for loops.
+ function at(dist,lane=0){let s=((dist%length)+length)%length,lo=0,hi=N;while(hi-lo>1){let m=(hi+lo)>>1;if(ls[m]<=s)lo=m;else hi=m}let f=(s-ls[lo])/(ls[hi]-ls[lo]),a=pts[lo],b=pts[hi],x=mix(a[0],b[0],f),z=mix(a[2],b[2],f),heading=Math.atan2(b[0]-a[0],b[2]-a[2]);
+  if(turns){const u=turns[lo],v=turns[hi]-u;heading=u+Math.atan2(Math.sin(v),Math.cos(v))*f}
+  let turn=0;
+  if(loops.length){
+   const side=Math.sign(lane),wide=Math.abs(lane)>6.4,out=wide?d=>side*course.room(d):course.offset,here=out(s);
+   if(here){lane+=here;if(!course.beside(s))turn=Math.atan(out(s+.5)-out(s-.5))}
+  }
+  const x0=x+Math.cos(heading)*lane,z0=z-Math.sin(heading)*lane;
   if(fork&&lane&&fork.inside(s)){
    const side=Math.sign(lane),delta=side*(fork.offset(s+.5)-fork.offset(s-.5));
-   return {x:x0,z:z0+side*fork.offset(s),a:heading+Math.atan(delta),y:roadHeight(i,s,length)}
+   return {x:x0,z:z0+side*fork.offset(s),a:heading+Math.atan(delta),y:rise(s)}
   }
-  return {x:x0,z:z0,a:heading,y:roadHeight(i,s,length)}}
+  return {x:x0,z:z0,a:heading+turn,y:rise(s)}}
+ // A place on the road, by race progress. Inside a loop the road also tilts, up to upside down.
+ function drive(p,lane=0){
+  const up=loops.length?course.onLoop(p):null;
+  if(!up)return at(loops.length?course.toGround(p):p,lane);
+  const {loop:l,turn:t,part}=up,{A,B}=l,d=l.start+part*l.advance,q=at(d,7),o=7+course.room(d);
+  const along=A*Math.sin(t)+B*(t/2+Math.sin(2*t)/4)-part*l.advance;
+  const across=lane-o+LOOP_SIDE*(2*smooth(part)-1),sin=Math.sin(q.a),cos=Math.cos(q.a);
+  return {x:q.x+along*sin+across*cos,y:q.y+A*(1-Math.cos(t))+B*.5*Math.sin(t)**2,z:q.z+along*cos-across*sin,a:q.a,tilt:-t,skew:Math.atan(12*LOOP_SIDE*part*(1-part)/l.size)}
+ }
+ // Both strands beside a loop join the list of road points, so that scenery keeps clear of them.
+ for(const l of loops)for(const [from,to,side] of [[l.start-LOOP_LEAD,l.end+3,-1],[l.start-3,l.end+LOOP_LEAD,1]])for(let d=from;d<=to;d+=1.2){
+  const inside=side<0?d>l.start:d<l.end,q=at(d,inside?side*7:0);
+  if(inside){const r=side*(LOOP_SIDE-7-course.room(d));q.x+=Math.cos(q.a)*r;q.z-=Math.sin(q.a)*r}
+  pts.push([q.x,0,q.z]);ls.push(d)
+ }
+ // So do the feet of its gantry.
+ for(const l of loops)for(const side of [-1,1]){const d=(l.start+l.end)/2,q=at(d,side*7),r=side*(13.1-7-course.room(d));for(let k=0;k<4;k++){pts.push([q.x+Math.cos(q.a)*r+k*.1,0,q.z-Math.sin(q.a)*r]);ls.push(d)}}
  function P(s,l,y=.045){let o=at(s,l);return [o.x,y+(Math.abs(l)<=6.4?o.y:0),o.z]}
  const space=i===7,floor=[MAT.grass,MAT.icing,MAT.grass,MAT.paving,MAT.grass,MAT.sand,MAT.grass,MAT.space,MAT.grass,MAT.sand][i],detail=new Geometry();detail.a=new VertexStore();
- const land=makeLand(i,pts,ls,length,castle),{ground}=land;
+ const land=makeLand(i,pts,ls,rise,castle),{ground}=land;
  // The castle interior is a second mesh with its own light. on(s) selects the mesh for a place on the route.
  const outer=g,hall=castle?new Geometry(MAT.paving):null;if(hall)hall.a=new VertexStore();
  const on=s=>{g=castle?.inside(((s%length)+length)%length)?hall:outer}
@@ -1217,17 +1380,22 @@ function buildTrack(i,weather='sunny'){
  const road=color(cfg.road),hallRoad=color('#75445f');
  // Tyre wear darkens two bands in each direction; the crown and the verges stay lighter.
  const lanes=[-5.2,-3.9,-2.9,-1.7,-.7,.7,1.7,2.9,3.9,5.2],wear=[.90,1.0,.80,.82,1.05,1.05,.82,.80,1.0,.90];
- function roadStrip(s,e){for(let k=0;k<9;k++){const c=wear[k],d=wear[k+1],base=g===hall?hallRoad:road,a=base.map(v=>v*c),b=base.map(v=>v*d),p=P(s,lanes[k]),q=P(e,lanes[k]),r=P(e,lanes[k+1]),t=P(s,lanes[k+1]);g.blend(p,q,r,a,a,b);g.blend(p,r,t,a,b,b)}}
+ function roadStrip(s,e,P){for(let k=0;k<9;k++){const c=wear[k],d=wear[k+1],base=g===hall?hallRoad:road,a=base.map(v=>v*c),b=base.map(v=>v*d),p=P(s,lanes[k]),q=P(e,lanes[k]),r=P(e,lanes[k+1]),t=P(s,lanes[k+1]);g.blend(p,q,r,a,a,b);g.blend(p,r,t,a,b,b)}}
  const surface=[MAT.asphalt,MAT.icing,MAT.asphalt,MAT.asphalt,MAT.asphalt,MAT.sand,MAT.sand,MAT.glow,MAT.paving,MAT.asphalt][i];
- for(let j=0;j<N;j++){let s=ls[j],e=j===N-1?length-.0001:ls[j+1];on(s);g.as(g===hall?MAT.stone:surface);if(fork&&(fork.inside(s)||fork.inside(e))){
+ const pieces=[];
+ for(let j=0;j<N;j++){
+  const s=ls[j],e=j===N-1?length-.0001:ls[j+1],l=loops.find(l=>e>l.start&&s<l.end);
+  if(!l)pieces.push([s,e]);else{if(s<l.start)pieces.push([s,l.start]);if(e>l.end)pieces.push([l.end,e])}
+ }
+ for(const [s,e] of pieces){on(s);g.as(g===hall?MAT.stone:surface);if(fork&&(fork.inside(s)||fork.inside(e))){
    for(const side of [-1,1]){
     const l=side*width/2,m=side*.0001,col=side===1?'#326376':'#81435d';
     const a=P(s,l),b=P(e,l),c=P(e,m),d=P(s,m);
     if(side<0)g.quad(a,b,c,d,col);else g.quad(d,c,b,a,col);
     g.quad(P(s,side*.13,.07),P(e,side*.13,.07),P(e,side*.24,.07),P(s,side*.24,.07),side>0?'#64fff3':'#ffb450')
    }
-  }else if(space){rainbowStrip(g,P,s,e);continue}else roadStrip(s,e);g.as(MAT.paving);for(let side of [-1,1]){g.quad(P(s,side*width/2,.055),P(e,side*width/2,.055),P(e,side*(width/2+.63),.055),P(s,side*(width/2+.63),.055),Math.floor(s/2)%2===0?'#f8f2de':i===1?'#e06f99':i===2?'#b0764c':'#d95657');g.quad(P(s,side*(width/2-.23),.065),P(e,side*(width/2-.23),.065),P(e,side*(width/2-.10),.065),P(s,side*(width/2-.10),.065),'#e9edf0')}}
- if(!space)for(let s=5;s<length-3;s+=7)if(!fork||(!fork.inside(s)&&!fork.inside(s+2.7))){on(s);g.as(MAT.paving).quad(P(s,-.08,.07),P(s+2.7,-.08,.07),P(s+2.7,.08,.07),P(s,.08,.07),'#c4cbd0')}
+  }else if(space){rainbowStrip(g,P,s,e);continue}else roadStrip(s,e,P);g.as(MAT.paving);for(let side of [-1,1]){g.quad(P(s,side*width/2,.055),P(e,side*width/2,.055),P(e,side*(width/2+.63),.055),P(s,side*(width/2+.63),.055),Math.floor(s/2)%2===0?'#f8f2de':i===1?'#e06f99':i===2?'#b0764c':'#d95657');g.quad(P(s,side*(width/2-.23),.065),P(e,side*(width/2-.23),.065),P(e,side*(width/2-.10),.065),P(s,side*(width/2-.10),.065),'#e9edf0')}}
+ for(let s=5;s<length-3;s+=7)if(!space&&!course.beside(s,2.7)&&(!fork||(!fork.inside(s)&&!fork.inside(s+2.7)))){on(s);g.as(MAT.paving).quad(P(s,-.08,.07),P(s+2.7,-.08,.07),P(s+2.7,.08,.07),P(s,.08,.07),'#c4cbd0')}
  g.as(MAT.paving);
  const verges=[];
  // Retaining banks below raised road edges, with a continuous shoulder.
@@ -1251,6 +1419,7 @@ function buildTrack(i,weather='sunny'){
   }
  }
  on(0);land.mesh(g,cfg,floor,i,weather);
+ for(const l of loops)loopMesh(g,l,drive,(s,e,P)=>{if(space)rainbowStrip(g,P,s,e);else{g.as(surface);roadStrip(s,e,P)}},['#16b6e4','#fb5689','#fbba37','#ff7355','#e7ab48','#38dcd7'][i]||cfg.edge);
  // start checkerboard
  g.as(MAT.paving);
  for(let row=0;row<3;row++)for(let k=0;k<12;k++)g.quad(P(-1.5+row*.65,-width/2+k*width/12,.086),P(-.85+row*.65,-width/2+k*width/12,.086),P(-.85+row*.65,-width/2+(k+1)*width/12,.086),P(-1.5+row*.65,-width/2+(k+1)*width/12,.086),(k+row)%2?'#172d44':'#f9f8e9');
@@ -1259,7 +1428,8 @@ function buildTrack(i,weather='sunny'){
  // Keep the entire footprint beyond the kerb, including roof and window overhangs.
  function cityClear(x,z,radius){
   const min2=(width/2+.63+2.5+radius)**2;
-  for(let j=0;j<N;j++){
+  for(let j=0;j<pts.length-1;j++){
+   if(j>=N&&Math.hypot(pts[j+1][0]-pts[j][0],pts[j+1][2]-pts[j][2])>3)continue;
    const a=pts[j],b=pts[j+1],dx=b[0]-a[0],dz=b[2]-a[2];
    const u=clamp(((x-a[0])*dx+(z-a[2])*dz)/(dx*dx+dz*dz||1),0,1);
    if((x-a[0]-u*dx)**2+(z-a[2]-u*dz)**2<min2)return false
@@ -1308,9 +1478,10 @@ function buildTrack(i,weather='sunny'){
  const trims=['#16b6e4','#fb5689','#fbba37','#ff7355','#e7ab48','#38dcd7','#f0c045','#8ff5ff','#c9302c','#e0353f'],trim=trims[i];
  function roadside(m,s,l,scale=1,angle=0){let q=at(s,l);g.add(m,q.x,Math.abs(l)<=6.4?q.y:ground(q.x,q.z),q.z,scale,q.a+angle)}
  // Places where animals or soldiers may walk over the road: clear, fairly straight, without rails.
- const crossings=i===6||i===8?findCrossings(at,length,(x,z)=>land.survey(x,z).d):[];
+ const crossings=i===6||i===8?findCrossings(at,length,(x,z)=>land.survey(x,z).d).filter(d=>course.calm(course.toRace(d),14)):[];
  if(!space)for(let side of [-1,1])for(let s=2;s<length-3;s+=4){
   if(crossings.some(d=>Math.abs(s+2-d)<5))continue;
+  if(course.beside(s+2,2))continue;
   const l=side*6.28;on(s);if(castle?.bridge(at(s+2)))continue;
   let a=at(s,l),b=at(s+3.94,l),mid=at(s+1.97,l),yaw=Math.atan2(b.x-a.x,b.z-a.z),len=Math.hypot(b.x-a.x,b.z-a.z);
   let bend=Math.sin(at(s+9).a-at(s-3).a);
@@ -1407,7 +1578,9 @@ function buildTrack(i,weather='sunny'){
   }
  }
  if(fork)forkWalls(hall.as(MAT.stone),at,fork,length);
- const scenery=castle?castleWorld(hall.as(MAT.stone),at,castle,P,cfg,castleGrounds(g,at,length,castle,rng,ground,land,{tree,bush,boulder},put,cfg)):i===5?beachWorld(g.as(MAT.plain),at,length,pts,rng,ground,tree,detail):i>5?newWorlds[i]({g:g.as(MAT.plain),at,length,pts,rng,ground,tree,bush,boulder,detail,put,crossings,cfg,near:(x,z)=>land.survey(x,z).d}):null;
+ const scenery=castle?castleWorld(hall.as(MAT.stone),at,castle,P,cfg,castleGrounds(g,at,length,castle,rng,ground,land,{tree,bush,boulder},put,cfg)):i===5?beachWorld(g.as(MAT.plain),at,length,pts,rng,ground,tree,detail):i>5?newWorlds[i]({g:g.as(MAT.plain),at,length,pts,rng,ground,tree,bush,boulder,detail,put,crossings,cfg,near:(x,z)=>land.survey(x,z).d,calm:d=>course.calm(course.toRace(d),4),beside:d=>course.beside(d,3)}):null;
+ // Monkeys aim at karts, so they need race progress.
+ for(const m of scenery?.perches||[])m.d=course.toRace(m.d);
  g.a=g.a.finish();groupWorld(g);
  g.still=true;g.env={light:castle&&weather==='sunny'?'dusk':space?'space':i===9?'arctic':weather,snow:weather==='snow'?[1,1,1,1,1,.5][i]??(i===9?.8:1):0,wet:weather==='rain'?1:0,indoor:0,sunView:space?null:sunView(pts)};
  if(castle){
@@ -1415,7 +1588,9 @@ function buildTrack(i,weather='sunny'){
   scenery.roof.outside=g.env;scenery.roof.env=hall.env={light:'castle',snow:0,wet:0,indoor:1,sunView:null,fog:color('#403260')};g.env.fog=color(cfg.sky)
  }
  detail.a=detail.a.finish();detail.still=true;detail.range=58;if(detail.a.length)groupWorld(detail,15,0);else detail.tiles=new Map();
-trackCache.fill(null);let result={cfg,pts,ls,length,at,geom:g,detail,ground,width,N,scenery,fork,hall,castle,crossings};if(!scenery)populate(result,i,i===0?airplane():null);trackCache[i]=result;return result
+trackCache.fill(null);let result={cfg,seed,course,pts:course.pts,ls:course.ls.map(course.toRace),length:course.raceLength,at:drive,geom:g,detail,ground,width,N,scenery,fork:fork&&{start:course.toRace(fork.start),end:course.toRace(fork.end),offset:d=>fork.offset(course.toGround(d)),inside:d=>fork.inside(course.toGround(d))},calm:course.calm,hall,crossings:crossings.map(course.toRace),
+ castle:castle&&{...castle,enter:course.toRace(castle.enter),leave:course.toRace(castle.leave),inside:d=>castle.inside(course.toGround(d)),depth:d=>castle.depth(course.toGround(d)),near:d=>castle.near(course.toGround(d))}};
+if(!scenery)result.life=populate({at,length,pts,ground},i,i===0?airplane():null).life;trackCache[i]=result;return result
 }
 function stageGeometry(){let g=new Geometry(MAT.gloss);
  for(let j=0;j<52;j++){let a=j*TAU/52,x=7*Math.sin(a),z=7*Math.cos(a);
@@ -1913,8 +2088,41 @@ function beachWorld(g,at,length,pts,rng,ground,tree,detail){
   }
  }}
 }
-function castleFork(length){
- const start=272,end=384;
+// The ribbon of a loop, with kerbs, rails and a gantry that holds up its crown.
+function loopMesh(g,l,drive,strip,trim){
+ const steps=54,from=l.from+1e-4,size=l.size-2e-4;
+ const on=(p,lane,h=.045)=>offRoad(drive(p,lane),0,h,0);
+ for(let k=0;k<steps;k++){
+  const a=from+size*k/steps,b=from+size*(k+1)/steps;
+  strip(a,b,on);
+  const face=(u,h,v,j,col)=>g.quad(on(a,u,h),on(b,u,h),on(b,v,j),on(a,v,j),col);
+  g.as(MAT.paving);face(6.0,-.42,-6.0,-.42,k%6===0?trim:k%2?'#2b4a66':'#345977');
+  // Bright arrows show the way round.
+  if(k%4===1){g.as(MAT.glow);for(const s of [-1,1]){const c=(a+b)/2;g.quad(on(c+.9,0,.07),on(c+.1,0,.07),on(c-.9,s*1.5,.07),on(c-.1,s*1.5,.07),trim)}}
+  for(const s of [-1,1]){
+   const [p,q]=s<0?[-5.95,-5.2]:[5.2,5.95];
+   face(p,.055,q,.055,k%2?'#f8f2de':'#d95657');
+   face(s*6,s<0?-.42:.05,s*6,s<0?.05:-.42,'#e9edf0');
+   g.as(MAT.metal);for(const h of [.3,.58]){face(s*6.2,h,s*6.2,h+.16,'#c9d2d8');face(s*6.34,h,s*6.34,h+.16,'#87929b')}
+   g.as(MAT.glow);face(s*6.16,.80,s*6.38,.80,k%4<2?trim:'#fff8e4');face(s*6.16,.72,s*6.16,.80,k%4<2?trim:'#fff8e4');
+   g.as(MAT.metal);if(k%3===0){const foot=on(a,s*6.27,-.2),top=on(a,s*6.27,.78);g.link(foot,top,.07,'#6d7880',.07,5)}
+   g.as(MAT.paving)
+  }
+ }
+ const top=drive(l.from+l.size/2),high=top.y+1.05,sin=Math.sin(top.a),cos=Math.cos(top.a);
+ const spot=(lane,y)=>[top.x+cos*lane,y,top.z-sin*lane];
+ g.as(MAT.metal);
+ for(const s of [-1,1]){
+  g.link(spot(s*13.1,0),spot(s*13.1,high+.6),.42,'#e9eef0',.32,12);
+  g.as(MAT.paving).box(...spot(s*13.1,.3),1.5,.6,1.5,'#49606f',top.a);
+  g.as(MAT.metal).link(spot(s*13.1,high*.45),on(l.from+l.size*(s<0?.25:.75),s*6.1,-.25),.15,'#b7c3ca',.15,8);
+  g.link(spot(s*13.1,high*.72),spot(s*6.4,high),.16,'#b7c3ca',.16,8);
+  g.as(MAT.glow).ell(...spot(s*13.1,high+1.1),.5,.5,.5,trim,0,0,0,10);g.as(MAT.metal)
+ }
+ g.link(spot(-13.1,high),spot(13.1,high),.3,trim,.3,10)
+}
+function castleFork(length,start=272){
+ const end=start+112;
  const distance=d=>((d%length)+length)%length;
  function offset(d){
   const u=(distance(d)-start)/(end-start);

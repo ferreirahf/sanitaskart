@@ -1,4 +1,4 @@
-# Sanitas Kart · 2.7.0
+# Sanitas Kart · 2.8.0
 
 A standalone, offline-capable 3D kart racer for iPhone and iPad by Helder Ferreira. The playable source is at the top of this folder, starting at **index.html**. There is no compilation step, framework, backend, package installation or asset download.
 
@@ -6,7 +6,7 @@ A standalone, offline-capable 3D kart racer for iPhone and iPad by Helder Ferrei
 
 Open the extracted Sanitas-Kart folder in a coding environment, or supply the archive to a session that can extract files. Start with this message.
 
-> Read CLAUDE.md and README.md. Continue from this exact Sanitas Kart 2.7.0 source. Check the baseline with node tools/test.cjs and use node tools/serve.cjs for local preview if available. Preserve offline play, existing saves, the mobile controls and European Portuguese captions. Make only the change I request next, then report what changed, what you verified and what still needs device testing. Do not deploy or change sharing permissions unless I ask.
+> Read CLAUDE.md and README.md. Continue from this exact Sanitas Kart 2.8.0 source. Check the baseline with node tools/test.cjs and use node tools/serve.cjs for local preview if available. Preserve offline play, existing saves, the mobile controls and European Portuguese captions. Make only the change I request next, then report what changed, what you verified and what still needs device testing. Do not deploy or change sharing permissions unless I ask.
 
 ## Play locally
 

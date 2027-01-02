@@ -6,6 +6,12 @@ function solid(car,r){return !isSmall(car,r)&&!flying(car,r)}
 function separatePaths(track,a,b){
  return !!track.fork&&a.lane*b.lane<0&&track.fork.inside(a.progress)&&track.fork.inside(b.progress)
 }
+// Tight corners push the player outwards, more so at speed. Steering in is always stronger.
+function bendPush(track,a){
+ if(!track.course?.corner(a.progress))return 0;
+ const turn=track.at(a.progress+2).a-track.at(a.progress-2).a;
+ return clamp(-Math.atan2(Math.sin(turn),Math.cos(turn))/4*a.speed*a.speed*.033,-3.6,3.6)
+}
 function traffic(r,dt,input){
  const p=r.player,L=r.track.length,W=2.32,D=2.66,limit=r.track.width*.5-1.06;
  const finish=(r.laps||3)*L;
@@ -39,6 +45,12 @@ function traffic(r,dt,input){
    else if(a.slowUntil>r.elapsed)a.speed=Math.min(a.speed,7);
    if(a.dragUntil>r.elapsed)a.speed=Math.min(a.speed,a.dragCap);
    lateral=dir*Math.min(a.speed*.85,2.8+a.speed*.145);
+   const push=cruise?0:bendPush(r.track,a);
+   lateral+=push;
+   // Sliding along the outer rail of a tight corner scrubs speed until the driver steers in.
+   if(Math.abs(push)>.8&&Math.abs(a.lane)>=limit-.02&&a.lane*lateral>0&&a.speed>20)a.speed=Math.max(20,a.speed-18*dt);
+   // A kart carries itself round a loop, so nobody is left hanging from the top.
+   if(!(a.stunUntil>r.elapsed)&&r.track.course?.onLoop(a.progress))a.speed=Math.max(a.speed,Math.min(12,a.speed+24*dt));
    if(!cruise&&Math.abs(a.lane)>=limit-.02&&a.lane*dir>0)a.speed=Math.max(0,a.speed-21*dt);
   }else{
    let target=a.baseLane+Math.sin(a.progress*.041+a.seed)*1.12;

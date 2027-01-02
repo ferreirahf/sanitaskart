@@ -138,7 +138,7 @@ function throwBananas(r,z){
  if(now>=z.nextBanana&&p.speed>6&&p.finish===null){
   for(const m of t.scenery.perches){
    const d=gap(p,{progress:m.d},t.length);
-   if(d<10||d>46||now<(m.ready||0)||t.calm?.(m.d,10)===false)continue;
+   if(d<10||d>46||now<(m.ready||0)||t.calm?.(m.d,10)===false||t.calm?.(p.progress+p.speed*BANANA_FLIGHT,6)===false)continue;
    const gain=Math.min(BANANA_FLIGHT,Math.max(0,p.max-p.speed)/13.5),travel=p.speed*BANANA_FLIGHT+13.5*gain*(BANANA_FLIGHT-gain/2);
    // Aim at where the kart is heading; a change of lane is enough to escape.
    const target={progress:p.progress+travel+(z.rng()-.5)*2.4,lane:clamp(p.lane+(z.rng()-.5)*3.6,-4,4)};
@@ -191,6 +191,6 @@ function drawHazards(r,ren){
   ren.draw(banana(),mix(m.x,q.x,f),mix(m.y+1.4,q.y+.9,f)+Math.sin(PI*f)*2.6,mix(m.z,q.z,f),now*11,1.25)
  }
  // Circling stars over anyone hit on the head.
- for(const a of r.racers)if(a.dizzy>now&&a.finish===null){const q=t.at(a.progress,a.lane);ren.draw(stars,q.x,q.y+2.75,q.z,now*6)}
+ for(const a of r.racers)if(a.dizzy>now&&a.finish===null){const q=t.at(a.progress,a.lane);drawOn(ren,stars,q,2.75,now*6)}
 }
 const romanDrum=()=>once('drum',()=>new Geometry(MAT.stone).cyl(0,0,0,.52,.5,.8,'#e9dfca',.6,0,.3,12));
