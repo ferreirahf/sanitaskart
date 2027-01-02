@@ -724,7 +724,79 @@ case 9:
   g.arm=arm
  }
  g.a=new Float32Array(g.a);charCache[key]=g;return g}
-const decor=[{name:'Autocolantes Sanitas Kart',emoji:'🏁',desc:'Grafismos e logótipos de corrida'},{name:'Asas',emoji:'🪽',desc:'Asas laterais aerodinâmicas'},{name:'Assento de Luxo',emoji:'💺',desc:'Almofada de veludo com rebordo dourado'},{name:'Hélice',emoji:'🌪️',desc:'Hélice na traseira'},{name:'Guarda-chuva',emoji:'☂️',desc:'Cobertura às riscas'},{name:'Retrovisores',emoji:'🪞',desc:'Retrovisores cromados'}];
+const decor=[{name:'Autocolantes Sanitas Kart',emoji:'🏁',desc:'Grafismos e logótipos de corrida'},{name:'Asas',emoji:'🪽',desc:'Asas laterais aerodinâmicas'},{name:'Assento de Luxo',emoji:'💺',desc:'Almofada de veludo com rebordo dourado'},{name:'Hélice',emoji:'🌪️',desc:'Hélice na traseira'},{name:'Guarda-chuva',emoji:'☂️',desc:'Cobertura às riscas'},{name:'Retrovisores',emoji:'🪞',desc:'Retrovisores cromados'},
+ {name:'Bandeira de Portugal',emoji:'🇵🇹',desc:'Bandeira ao vento na traseira'},
+ {name:'Pato de Borracha',emoji:'🦆',desc:'Mascote de banho na dianteira'},
+ {name:'Rolo de Papel',emoji:'🧻',desc:'Papel higiénico a esvoaçar'},
+ {name:'Desentupidor',emoji:'🪠',desc:'Ventosa pronta para emergências'},
+ {name:'Buzina',emoji:'📯',desc:'Buzina clássica de latão'},
+ {name:'Foguetes',emoji:'🚀',desc:'Par de foguetes sobre o autoclismo'},
+ {name:'Luzes Néon',emoji:'💡',desc:'Brilho colorido por baixo do kart'},
+ {name:'Grinalda de Flores',emoji:'🌼',desc:'Margaridas à volta do assento'},
+ {name:'Bigode',emoji:'🥸',desc:'Bigode farfalhudo na frente'},
+ {name:'Sirene',emoji:'🚨',desc:'Luz azul de emergência'}];
+// Decorations 6 onwards, in decor order. Each has its own spot, so any mix fits together.
+// +X is the driver's left and +Z is forward.
+const decorParts=[
+ function flag(g){
+  const x=.68,z=-1.05,n=10,step=.085;g.as(MAT.metal).link([x,.68,z],[x,2.86,z],.026,'#c6d2d9').as(MAT.gloss).ell(x,2.89,z,.05,.05,.05,'#edc44c').as(MAT.plain);
+  let px=x,pz=z;for(let k=0;k<n;k++){
+   const a=.55+.5*Math.sin(k*.85),dx=Math.sin(a),dz=-Math.cos(a),mx=px+dx*step/2,mz=pz+dz*step/2,ry=Math.atan2(-dz,dx);
+   g.box(mx,2.55,mz,step*1.08,.54,.018,k<4?'#0b7a3b':'#d8232a',ry);
+   if(k===3){const ex=px+dx*step,ez=pz+dz*step;g.cyl(ex,2.55,ez,.125,.125,.05,'#f6cf3a',PI/2,ry,0,16);g.cyl(ex,2.55,ez,.07,.07,.064,'#d8232a',PI/2,ry,0,12);g.cyl(ex,2.55,ez,.036,.036,.078,'#ffffff',PI/2,ry,0,10)}
+   px+=dx*step;pz+=dz*step}
+ },
+ function duck(g){
+  g.as(MAT.metal).link([0,.76,1.2],[0,.95,1.38],.04,'#aab7bf').cyl(0,.95,1.38,.14,.14,.035,'#c6d2d9').as(MAT.gloss);
+  g.ell(0,1.09,1.38,.2,.145,.25,'#ffd426');g.ell(0,1.19,1.17,.09,.07,.1,'#ffd426',.6);g.ell(0,1.33,1.48,.145,.14,.145,'#ffdb3d');
+  g.ell(0,1.3,1.64,.085,.03,.08,'#ff8a1f');
+  for(const s of [-1,1]){g.ell(s*.19,1.11,1.34,.045,.085,.145,'#f5bf12',-.25);g.ell(s*.085,1.375,1.59,.03,.037,.022,'#14283d');g.ell(s*.078,1.39,1.61,.01,.011,.008,'#ffffff')}
+ },
+ function paperRoll(g){
+  const x=.87,y=1.58,z=-.72;g.as(MAT.metal).link([.6,y,z],[1.07,y,z],.03,'#c6d2d9').ell(1.07,y,z,.05,.05,.05,'#dfe7eb').as(MAT.plain);
+  g.cyl(x,y,z,.235,.235,.27,'#fbf9f2',0,0,PI/2,24);g.cyl(x,y,z,.085,.085,.285,'#b98b5e',0,0,PI/2,14);
+  for(const r of [.13,.18])for(const s of [-1,1])g.torus(x+s*.135,y,z,r,.005,'#d5d0c4',1,1,0,0,PI/2,20);
+  let p=[z-.232,y+.02];for(let k=0;k<7;k++){const a=.1+k*.13+.22*Math.sin(k*1.5),q=[p[0]-.105*Math.sin(a),p[1]-.105*Math.cos(a)];g.box(x,(p[1]+q[1])/2,(p[0]+q[0])/2,.255,.112,.014,k%2?'#fffdf7':'#efebe0',0,a);p=q}
+ },
+ function plunger(g){
+  const x=-.79,z=-.82;g.as(MAT.metal);for(const y of [1.3,1.66])g.box(-.69,y,z,.26,.05,.09,'#9fb0ba');
+  g.as(MAT.bark).link([x,1.16,z],[x,2.2,z],.04,'#c98d4e').as(MAT.gloss);g.ell(x,1.16,z,.052,.05,.052,'#c98d4e');
+  g.cyl(x,2.2,z,.055,.13,.1,'#d33a2f');g.cyl(x,2.33,z,.14,.245,.18,'#d33a2f',0,0,0,20);g.torus(x,2.42,z,.235,.032,'#e9554a');g.cyl(x,2.425,z,.21,.21,.012,'#6d1713');
+ },
+ function horn(g){
+  const x=-.88,y=1.43;g.as(MAT.metal).link([-.68,1.3,.36],[x,y,.36],.03,'#9fb0ba');
+  g.link([x,y,.2],[x,y,.76],.035,'#e0ac3c',.05);g.cyl(x,y,.86,.05,.1,.2,'#e8b745',PI/2);g.cyl(x,y,1.0,.1,.19,.1,'#f0c555',PI/2);g.torus(x,y,1.05,.185,.018,'#fbdf8b',1,1,PI/2);g.cyl(x,y,1.052,.165,.165,.01,'#5a3c12',PI/2);
+  g.as(MAT.rubber).ell(x,y,.07,.115,.115,.16,'#c22f35').as(MAT.metal).cyl(x,y,.22,.06,.06,.05,'#f0c555',PI/2);
+ },
+ function rockets(g){
+  for(const s of [-1,1]){const x=s*.37,y=2.2,z=-.9;g.as(MAT.metal).box(x,2.03,z+.08,.07,.12,.3,'#8194a0').as(MAT.gloss);
+   g.cyl(x,y,z,.13,.14,.56,'#f5f7f8',PI/2);g.cyl(x,y,z+.37,.14,0,.2,'#e5383b',PI/2);g.cyl(x,y,z+.17,.146,.146,.06,'#e5383b',PI/2);
+   g.ell(x,y+.125,z+.04,.055,.03,.055,'#3fb3cf');
+   for(let k=0;k<3;k++){const a=k*TAU/3;g.box(x-Math.sin(a)*.17,y+Math.cos(a)*.17,z-.19,.028,.15,.2,'#2f6fd0',0,0,a)}
+   g.as(MAT.metal).cyl(x,y,z-.32,.125,.09,.09,'#596a76',PI/2).as(MAT.glow);g.cyl(x,y,z-.46,0,.095,.24,'#ff9a2e',PI/2);g.cyl(x,y,z-.41,0,.06,.15,'#fff0a0',PI/2)}
+ },
+ function neon(g){
+  g.as(MAT.glow);for(const s of [-1,1])g.link([s*.93,.42,-.33],[s*.93,.42,.39],.045,'#2af5ff');
+  g.link([-.68,.29,1.17],[.68,.29,1.17],.045,'#ff3fd0');g.link([-.68,.24,-1.16],[.68,.24,-1.16],.045,'#ff3fd0');
+  g.as(MAT.metal);for(const s of [-1,1]){for(const z of [-.33,.39])g.ell(s*.93,.42,z,.055,.055,.05,'#c6d2d9');g.ell(s*.68,.29,1.17,.05,.055,.055,'#c6d2d9');g.ell(s*.68,.24,-1.16,.05,.055,.055,'#c6d2d9')}
+ },
+ function flowers(g){
+  const petals=['#ffffff','#ff8fb8','#ffffff','#c9a2ff'];
+  for(let k=0;k<11;k++){const a=-.62+k*(PI+1.24)/10,c=Math.cos(a),s=Math.sin(a),x=.755*c,z=.29+.9*s,y=1.35;
+   // Tilt every bloom up and outwards from the rim.
+   const ry=Math.atan2(c,s),at=(u,v,w)=>V.add(orient([u,v,w],-.75,ry),[x,y,z]);
+   g.as(MAT.foliage);for(const t of [-1,1])g.ell(...at(t*.1,-.05,-.03),.07,.035,.02,'#4b9c45',-.75,ry,0,6);
+   g.as(MAT.plain);for(let j=0;j<5;j++){const t=j*TAU/5;g.ell(...at(Math.cos(t)*.068,Math.sin(t)*.068,0),.046,.046,.018,petals[k%4],-.75,ry,0,6)}
+   g.ell(...at(0,0,.014),.037,.037,.025,'#ffc928',-.75,ry,0,7)}
+ },
+ function moustache(g){
+  g.as(MAT.fur);for(const s of [-1,1])for(let k=0;k<9;k++){const t=k/8,r=.125*(1-t)**.7+.025;g.ell(s*(.07+.56*t),.63-.1*Math.sin(t*PI*.9)+.17*t**3,1.28+.02*Math.sin(t*PI),.1,r,r*.75,k%2?'#4a2c1a':'#54331f',0,0,s*(.9*t-.35))}
+ },
+ function siren(g){
+  const z=-.5;g.as(MAT.metal).cyl(0,2.005,z,.17,.16,.07,'#35434e').torus(0,2.04,z,.15,.02,'#c6d2d9').as(MAT.glow);
+  g.cyl(0,2.09,z,.13,.125,.11,'#1f7bff');g.ell(0,2.145,z,.125,.1,.125,'#3d93ff');g.ell(0,2.16,z+.03,.06,.095,.1,'#d6ecff')
+ }
+];
 const font={'S':['111','100','111','001','111'],'A':['010','101','111','101','101'],'N':['101','111','111','111','101'],'I':['111','010','010','010','111'],'T':['111','010','010','010','010'],'K':['101','110','100','110','101'],'R':['110','101','110','101','101']};
 function textMesh(g,txt,x,y,z,size,col,side=0){let len=txt.length*4*size;for(let k=0;k<txt.length;k++){let f=font[txt[k]];if(!f)continue;for(let i=0;i<5;i++)for(let j=0;j<3;j++)if(f[i][j]==='1'){let dx=(k*4+j)*size-len/2; if(side)g.box(x,y-i*size,z+dx,size*.35,size*.9,size*.9,col);else g.box(x-dx,y-i*size,z,size*.9,size*.9,size*.35,col)}}}
 const wheelCache=new Map();
@@ -749,9 +821,19 @@ function kartWheel(id,side){
  w.box(side*.265,.29,0,.018,.105,.052,accent);
  w.a=new Float32Array(w.a);wheelCache.set(key,w);return w
 }
+// The blades are a separate mesh centred on their hub, so they can turn inside the fixed ring.
+let propellerMesh=null;
+function drawPropeller(ren,body,turn){
+ if(!propellerMesh){const g=propellerMesh=new Geometry(MAT.metal);g.ell(0,0,0,.12,.12,.10,'#edc44c');
+  for(let i=0;i<3;i++){const a=i*TAU/3+.3;g.ell(Math.sin(a)*.2,Math.cos(a)*.2,0,.095,.185,.03,'#eaa947',0,.4,-a)}
+  g.a=new Float32Array(g.a)}
+ const c=Math.cos(turn),s=Math.sin(turn);
+ ren.draw(propellerMesh,0,0,0,0,1,matMul(body,[c,s,0,0,-s,c,0,0,0,0,1,0,0,1.65,-1.48,1]))
+}
 function drawKart(ren,car,q,y,size,steer){
  const body=matMul(pitchModel(model(q.x,(q.y||0)+y,q.z,q.a,size),q.pitch||0),model(0,0,0,car.yaw||0));
  ren.draw(car.mesh,0,0,0,0,1,body);
+ if(car.mesh.propeller)drawPropeller(ren,body,car.spin||0);
  // Local +Z is forward. The bottom of each tyre moves towards -Z.
  const c=Math.cos(car.roll||0),s=Math.sin(car.roll||0);
  const spin=[1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1];
@@ -772,9 +854,10 @@ function makeKart(id,ds,driver=false){let key=id+':'+ds.slice().sort().join(',')
  if(ds.includes(0)){for(let s of [-1,1]){g.box(s*.737,1.06,.15,.035,.20,.80,accent);textMesh(g,'SANITAS KART',s*.765,1.13,.14,.015,'#1a3442',1)}g.box(0,1.51,-1.001,1.05,.26,.025,'#d8fa44');textMesh(g,'SANITAS KART',0,1.59,-1.024,.018,'#203b46')}
  if(ds.includes(1)){for(let s of [-1,1]){g.box(s*1.18,1.15,-.45,.85,.11,.58,'#f7e15e',s*.20,0,s*.20);g.box(s*1.54,1.23,-.52,.11,.37,.63,accent,s*.2);g.link([s*.45,.92,-.62],[s*1.15,1.20,-.52],.065,'#475f70')}}
  if(ds.includes(2)){g.as(MAT.fur);g.ell(0,1.28,.19,.51,.12,.62,'#9c4c91');g.ell(0,1.52,-.30,.55,.36,.17,'#ac5b9e');for(let s of [-1,1])g.ell(s*.45,1.31,.16,.09,.07,.42,'#e8c35e');g.as(MAT.gloss)}
- if(ds.includes(3)){g.as(MAT.metal);g.link([0,1.35,-1.00],[0,1.63,-1.44],.11,'#718f9e');g.torus(0,1.65,-1.44,.38,.045,'#597b8b',1,1,PI/2);g.ell(0,1.65,-1.48,.13,.13,.10,'#edc44c');for(let i=0;i<3;i++){let a=i*TAU/3+.3;g.ell(Math.sin(a)*.23,1.65+Math.cos(a)*.23,-1.48,.095,.24,.045,'#eaa947',0,0,-a)}g.as(MAT.gloss)}
+ if(ds.includes(3)){g.as(MAT.metal);g.link([0,1.35,-1.00],[0,1.63,-1.44],.11,'#718f9e');g.torus(0,1.65,-1.44,.44,.045,'#597b8b',1,1,PI/2,0,0,28);for(let i=0;i<3;i++){let a=i*TAU/3;g.link([0,1.65,-1.40],[Math.sin(a)*.44,1.65+Math.cos(a)*.44,-1.43],.016,'#718f9e')}g.as(MAT.gloss);g.propeller=true}
  if(ds.includes(4)){g.as(MAT.metal);g.link([0,1.84,-.64],[0,3.16,-.64],.045,'#738f9e');g.as(MAT.fur);for(let i=0;i<12;i++){let a=i*TAU/12,b=(i+1)*TAU/12;g.tri([0,3.36,-.64],[.98*Math.cos(a),2.88,-.64+.98*Math.sin(a)],[.98*Math.cos(b),2.88,-.64+.98*Math.sin(b)],i%2?'#f7f1cf':'#f26e73')}g.ell(0,3.36,-.64,.075,.09,.075,'#f6dd67');g.as(MAT.gloss)}
  if(ds.includes(5)){g.as(MAT.metal);for(let s of [-1,1]){g.link([s*.61,1.38,.67],[s*1.10,1.78,.71],.05,'#718f9e');g.ell(s*1.12,1.8,.71,.24,.16,.075,'#6b8797');g.ell(s*1.12,1.8,.65,.21,.125,.045,'#a1e2eb')}g.as(MAT.gloss)}
+ decorParts.forEach((build,k)=>{if(ds.includes(k+6)){build(g);g.as(MAT.gloss)}});
  for(let side of [-1,1]){
   g.box(side*.69,.69,-1.084,.39,.2,.16,'#213448');
   for(let k=-1;k<=1;k++)g.as(MAT.glow).box(side*.69+k*.09,.70,-1.174,.054,.107,.04,'#ff3030').as(MAT.gloss);

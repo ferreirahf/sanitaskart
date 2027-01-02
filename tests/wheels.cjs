@@ -27,5 +27,11 @@ assert.equal(p.speed,32);a.progress=p.progress+.25;a.lane=p.lane;a.speed=15;r.ra
 const before=p.progress;r.elapsed=4;traffic(r,.01,{});assert(p.progress>before&&p.progress-a.progress>=2.66);assert.equal(p.speed,32);
 for(let i=401;i<500;i++){r.elapsed=i/100;traffic(r,.01,{});assert.equal(p.speed,32)}
 r.elapsed=5.1;traffic(r,.01,{});assert(p.speed<32);
-console.log('PASS wheel transforms, steering, roll, stopping, flight speed, forward landing, throttle release')
+p.mesh=makeKart(p.id,[3],true);assert(p.mesh.propeller);assert(!makeKart(p.id,[0],true).propeller);
+const blades=()=>{let found=null;drawKart({draw(g,x,y,z,angle,size,m){if(g===propellerMesh)found=m}},p,q,0,1,0);assert(found.every(Number.isFinite));return found};
+p.spin=0;p.speed=0;const rest=blades();traffic(r,.01,{});const idle=p.spin;assert(idle>0);assert.notDeepEqual(blades(),rest);
+assert(Math.abs(blades()[13]-1.65)<1e-5&&Math.abs(blades()[14]+1.48)<1e-5);
+p.spin=0;p.speed=25;spinPropeller(p,.01);assert(p.spin>idle);
+p.spin=0;r.count=3;tickRace(.01);assert(p.spin>0);const held=p.spin;r.paused=true;tickRace(.01);assert.equal(p.spin,held);
+console.log('PASS propeller, wheel transforms, steering, roll, stopping, flight speed, forward landing, throttle release')
 `)
