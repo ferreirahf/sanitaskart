@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='2.1.0', $=id=>document.getElementById(id), KEY='sanitas-kart-save';
+const VERSION='2.2.0', $=id=>document.getElementById(id), KEY='sanitas-kart-save';
 const lapCount=n=>[3,4,5].includes(n)?n:3;
 let state={laps:3,driver:0,decors:[0],track:0,history:[],sound:true},db=null,reg=null,onlineReady=false;
 function validSave(x){if(!x||!Array.isArray(x.history))return false;return Number.isInteger(x.driver)&&x.driver>=0&&x.driver<roster.length&&Array.isArray(x.decors)&&x.decors.every(v=>Number.isInteger(v)&&v>=0&&v<decor.length)&&Number.isInteger(x.track)&&x.track>=0&&x.track<tracks.length&&x.history.every(h=>h&&typeof h.time==='number'&&Number.isFinite(h.time)&&h.time>=0&&Number.isInteger(h.rank)&&h.rank>=1&&h.rank<=roster.length&&Number.isInteger(h.track)&&h.track>=0&&h.track<tracks.length&&Number.isInteger(h.driver)&&h.driver>=0&&h.driver<roster.length)}
@@ -220,7 +220,7 @@ addEventListener('resize',fitScreen);
 addEventListener('orientationchange',()=>{resetControls();fitScreen()});
 document.addEventListener('visibilitychange',()=>{mixAudio();if(document.hidden&&canDrive())pauseRace()});
 resetControls();fitScreen();
-const shadow=new Geometry;shadow.ell(0,.035,0,1.1,.026,1.45,'#2f424b',0,0,0,18);
+const shadow=blobMesh(1.62,1.95,'#10161f',.62);
 function randomDecors(rng){let a=[];for(let i=0;i<decor.length;i++)if(rng()<.36)a.push(i);return a}
 function assignGrid(racers,random=Math.random){
  const grid=racers.slice();
@@ -272,7 +272,7 @@ function tickRace(dt){let r=race;if(!r||r.paused||r.finished)return;let t=r.trac
  }
  r.shake=Math.max(0,(r.shake||0)-dt);
  r.rank=ranking();$('position').innerHTML=r.rank+'<span>/'+r.racers.length+'</span>';$('lap').innerHTML=clamp(Math.floor(p.progress/t.length)+1,1,r.laps)+'<span>/'+r.laps+'</span>';$('clock').textContent=formatTime(r.elapsed);$('speed').textContent=Math.round(p.speed*3.6);$('speedBar').style.width=(p.speed/p.max*100)+'%';if(p.progress>=t.length*r.laps){p.finish=r.elapsed;finishRace()}}
-const miniPoop=new Geometry();
+const miniPoop=new Geometry(MAT.gloss);
 miniPoop.ell(0,.105,0,.224,.111,.174,'#8e4625',0,0,0,10);
 miniPoop.ell(0,.222,0,.178,.099,.149,'#ae6031',0,0,0,10);
 miniPoop.ell(.013,.316,0,.121,.078,.099,'#c4773e',0,0,0,9);
@@ -326,8 +326,11 @@ function wheelSteer(r,car,q){
  const turn=car===r.player?-.47*controls.steer:1.75*(car.yaw||0);
  return clamp(turn+bend,-.53,.53)
 }
-function renderRace(dt){if(!race||!raceRenderer)return;let r=race,t=r.track,p=r.player,v=t.at(p.progress,p.lane);let lift=altitude(r),ahead=t.at(p.progress+8,p.lane*.72),behind=t.at(p.progress-7.5,p.lane*.82),eye=[behind.x,behind.y+4.55+lift*(t.fork?1:1.41)+(r.shake||0)*Math.sin(animTime*.09),behind.z],target=[ahead.x,ahead.y+.95+lift*.79,ahead.z];if(!r.camera)r.camera={eye,target};else{let f=clamp(dt*10,0,1);for(let j=0;j<3;j++){r.camera.eye[j]=mix(r.camera.eye[j],eye[j],f);r.camera.target[j]=mix(r.camera.target[j],target[j],f)}}let ren=raceRenderer;ren.begin(r.camera.eye,r.camera.target,t.cfg.sky,$('raceView').clientWidth/$('raceView').clientHeight<.85?69:62,335);ren.draw(skyShell);ren.draw(t.geom);if(!r.paused&&!r.finished)r.sceneTime=(r.sceneTime||0)+dt;animateTrack(ren,t,r.sceneTime||0);
- for(let a of r.racers){if(a.finish!==null&&a!==p)continue;let q=roadPose(t,a.progress,a.lane);if(a!==p&&Math.hypot(q.x-v.x,q.z-v.z)>95)continue;if(isSmall(a,r))continue;ren.draw(shadow,0,0,0,0,1,pitchModel(model(q.x,q.y+.071,q.z,q.a,.92),q.pitch));drawKart(ren,a,q,.09+(a===p?lift:altitude(r,a)),.87,wheelSteer(r,a,q))}drawItems(r,ren,v,lift);drawHammer(r,ren,v);exhaustTrail(r,ren);drawGhosts(r,ren);if(t.cfg.shape!==4)drawWeather(ren,t.cfg.weather,r.sceneTime||0);drawMap()}
+function renderRace(dt){if(!race||!raceRenderer)return;let r=race,t=r.track,p=r.player,v=t.at(p.progress,p.lane);let lift=altitude(r),ahead=t.at(p.progress+8,p.lane*.72),behind=t.at(p.progress-7.5,p.lane*.82),eye=[behind.x,behind.y+4.55+lift*(t.fork?1:1.41)+(r.shake||0)*Math.sin(animTime*.09),behind.z],target=[ahead.x,ahead.y+.95+lift*.79,ahead.z];if(!r.camera)r.camera={eye,target};else{let f=clamp(dt*10,0,1);for(let j=0;j<3;j++){r.camera.eye[j]=mix(r.camera.eye[j],eye[j],f);r.camera.target[j]=mix(r.camera.target[j],target[j],f)}}let ren=raceRenderer;ren.begin(r.camera.eye,r.camera.target,t.cfg.sky,$('raceView').clientWidth/$('raceView').clientHeight<.85?69:62,335);ren.tune?.(dt);ren.draw(t.geom);ren.draw(t.detail);ren.draw(skyShell);if(!r.paused&&!r.finished)r.sceneTime=(r.sceneTime||0)+dt;animateTrack(ren,t,r.sceneTime||0);
+ for(let a of r.racers){if(a.finish!==null&&a!==p)continue;let q=roadPose(t,a.progress,a.lane);if(a!==p&&Math.hypot(q.x-v.x,q.z-v.z)>95)continue;if(isSmall(a,r))continue;const base=pitchModel(model(q.x,q.y+.071,q.z,q.a,.92),q.pitch),air=a===p?lift:altitude(r,a);
+  if(air<2)ren.draw(shadow,0,0,0,0,1,base);
+  if(t.cfg.weather==='sunny'&&!t.fork)drawKartShadow(ren,matMul(base,model(0,0,0,a.yaw||0)),q.a+(a.yaw||0),q.pitch||0,air,.92);
+  drawKart(ren,a,q,.09+(a===p?lift:altitude(r,a)),.87,wheelSteer(r,a,q))}drawItems(r,ren,v,lift);drawHammer(r,ren,v);exhaustTrail(r,ren);drawGhosts(r,ren);if(t.cfg.shape!==4)drawWeather(ren,t.cfg.weather,r.sceneTime||0);drawMap()}
 function drawMap(){let c=$('minimap'),ctx=c.getContext('2d'),t=race.track,scale=Math.min((c.width-35)/(t.cfg.rx*2.35),(c.height-28)/(t.cfg.rz*2.35));let tr=(p)=>[c.width/2+p[0]*scale,c.height/2-p[2]*scale];ctx.clearRect(0,0,c.width,c.height);ctx.beginPath();t.pts.forEach((p,i)=>{
  let [x,y]=tr(p);
  if(t.fork?.inside(t.ls[i]))y+=t.fork.offset(t.ls[i])*scale;
@@ -364,7 +367,7 @@ function playResult(won){
 function stopResult(){
  if(reaction){if(reaction.stop)reaction.stop();else reaction.pause();reaction=null}
 }
-const trophy=new Geometry();
+const trophy=new Geometry(MAT.metal);
 trophy.cyl(0,.05,0,.2,.17,.1,'#432950');
 trophy.cyl(0,.18,0,.079,.053,.21,'#ffb526');
 trophy.cyl(0,.43,0,.105,.27,.39,'#ffc125');
@@ -501,7 +504,7 @@ async function forceUpdate(){
 function frame(now){let dt=animTime?Math.min(.045,(now-animTime)/1000):.016;animTime=now;try{mixAudio();if(current==='menu')renderMenu(dt);else if(current==='race'&&race){tickRace(dt);if(!race.finished)renderRace(dt);else celebrate(now)}}catch(e){console.error(e);if(current==='race')pauseRace()}requestAnimationFrame(frame)}requestAnimationFrame(frame);
 
 // Hammer timing uses race time, so pausing freezes the swing and the pass window.
-const malletHead=new Geometry(),shaft=new Geometry(),glove=new Geometry(),spark=new Geometry();
+const malletHead=new Geometry(MAT.bark),shaft=new Geometry(MAT.bark),glove=new Geometry(),spark=new Geometry();
 malletHead.cyl(0,0,0,.68,.68,1.83,'#b7682f',0,0,0,24);
 for(let s of [-1,1]){
  malletHead.cyl(0,s*.91,0,.65,.65,.05,'#ffd18a');
@@ -671,7 +674,7 @@ function drawGhosts(r,ren){
   g.uniform1f(ren.loc.opacity,1);g.disable(g.BLEND);g.depthFunc(g.LESS)
  }
 }
-const gift=new Geometry(),canopy=new Geometry(),bolt=new Geometry(),stars=new Geometry();
+const gift=new Geometry(MAT.gloss),canopy=new Geometry(MAT.fur),bolt=new Geometry(MAT.glow),stars=new Geometry(MAT.glow);
 gift.box(0,0,0,1.34,1.34,1.34,'#773cdd');
 for(let s of [-1,1]){
  for(let t of [-1,1]){

@@ -1,4 +1,4 @@
-# Sanitas Kart · 2.1.0
+# Sanitas Kart · 2.2.0
 
 A standalone, offline-capable 3D kart racer for iPhone and iPad by Helder Ferreira. The playable source is at the top of this folder, starting at **index.html**. There is no compilation step, framework, backend, package installation or asset download.
 
@@ -6,7 +6,7 @@ A standalone, offline-capable 3D kart racer for iPhone and iPad by Helder Ferrei
 
 Open the extracted Sanitas-Kart folder in a coding environment, or supply the archive to a session that can extract files. Start with this message.
 
-> Read CLAUDE.md and README.md. Continue from this exact Sanitas Kart 2.1.0 source. Check the baseline with node tools/test.cjs and use node tools/serve.cjs for local preview if available. Preserve offline play, existing saves, the mobile controls and European Portuguese captions. Make only the change I request next, then report what changed, what you verified and what still needs device testing. Do not deploy or change sharing permissions unless I ask.
+> Read CLAUDE.md and README.md. Continue from this exact Sanitas Kart 2.2.0 source. Check the baseline with node tools/test.cjs and use node tools/serve.cjs for local preview if available. Preserve offline play, existing saves, the mobile controls and European Portuguese captions. Make only the change I request next, then report what changed, what you verified and what still needs device testing. Do not deploy or change sharing permissions unless I ask.
 
 ## Play locally
 
@@ -38,7 +38,7 @@ This checks syntax and runs the suites in tests/ as separate Node processes with
 - .nojekyll tells GitHub Pages to publish the files without processing them.
 - SHA256SUMS records the delivered files. From this folder, use sha256sum -c SHA256SUMS on Linux or shasum -a 256 -c SHA256SUMS on macOS.
 
-The runtime matches source commit 1cda2e4bf8af51296ccfe7ce02311ad805683c77. The published address is https://sanitas-kart.lustrouspark17.chatgpt.site/ and has restricted access. This transfer contains no Git history, credentials, account invitations, device saves or private conversation logs. Sharing this archive gives the recipient a copy of the playable game. It does not update the existing installation.
+Version 2.1.0 of the runtime matched source commit 1cda2e4bf8af51296ccfe7ce02311ad805683c77. The published address is https://sanitas-kart.lustrouspark17.chatgpt.site/ and has restricted access. This transfer contains no Git history, credentials, account invitations, device saves or private conversation logs. Sharing this archive gives the recipient a copy of the playable game. It does not update the existing installation.
 
 ## Moving saved progress
 
