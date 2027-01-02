@@ -9,6 +9,11 @@ for(let i=0;i<tracks.length;i++){
   assert(c.loops.length>=1,'No loop on '+tracks[i].name+' seed '+seed);assert(c.corners.length>=1,'No corner on '+tracks[i].name+' seed '+seed);
   shapes.add(c.loops.map(l=>Math.round(l.start)).join()+'/'+c.corners.map(l=>Math.round(l.from)).join());
   for(const l of c.loops)assert(l.start>40&&l.end<c.length-40&&c.calm(0));
+  if(i===4){
+   // One way into the castle and one way out, and no loop under its roof.
+   let gates=0;for(let k=1;k<c.pts.length;k++)if((c.pts[k][2]>GATE_Z)!==(c.pts[k-1][2]>GATE_Z))gates++;assert.equal(gates,2);
+   const hall=castleRoute(c.pts,c.ls,castleFork(c.length,c.shift(272)));for(const l of c.loops)assert(!hall.near(l.start-LOOP_LEAD)&&!hall.near(l.end+LOOP_LEAD)&&!hall.near(l.start))
+  }
   for(let p=0;p<c.raceLength;p+=7)if(!c.onLoop(p))assert(Math.abs(c.toRace(c.toGround(p))-p)<1e-6);
  }
  assert(shapes.size>45,'Courses repeat on '+tracks[i].name);
@@ -26,11 +31,11 @@ for(let i=0;i<tracks.length;i++)for(const seed of seeds.slice(i*2,i*2+2)){
  }
  // Scenery keeps off the road and out of the way round the loops.
  const a=t.geom.a,cells=new Map(),key=(x,z)=>Math.floor(x/2)*999+Math.floor(z/2);
- for(let s=0;s<L;s++)for(const l of t.fork?.inside(s)?[-2.6,2.6]:[-4,-2,0,2,4]){const q=t.at(s,l);if(q.tilt&&q.y>6)continue;const k=key(q.x,q.z);(cells.get(k)||cells.set(k,[]).get(k)).push(q)}
+ for(let s=0;s<L;s++)for(const l of t.fork?.inside(s)?[-2.6,2.6]:[-4,-2,0,2,4]){const q=t.at(s,l);if(q.tilt&&q.y>6)continue;if(q.tilt)q.clear=offRoad(q,0,1.4,0);const k=key(q.x,q.z);(cells.get(k)||cells.set(k,[]).get(k)).push(q)}
  for(let k=0;k<a.length;k+=9){
   assert(Number.isFinite(a[k]));
   if(laid.has(Math.floor((a[k+8]+.5)/2)))continue;const x=a[k],y=a[k+1],z=a[k+2];
-  for(const q of cells.get(key(x,z))||[])assert(q.tilt?Math.hypot(q.x-x,q.y+1.2-y,q.z-z)>.9:Math.hypot(q.x-x,q.z-z)>1.2||y<q.y+.25||y>q.y+3.6,'Scenery on '+name+' at '+[x,y,z])
+  for(const q of cells.get(key(x,z))||[])assert(q.tilt?Math.hypot(q.clear[0]-x,q.clear[1]-y,q.clear[2]-z)>.9:Math.hypot(q.x-x,q.z-z)>1.2||y<q.y+.25||y>q.y+3.6,'Scenery on '+name+' at '+[x,y,z])
  }
  // A full field races it without overlapping, and nobody stops upside down.
  const car=(progress,lane)=>({progress,lane,speed:0,baseLane:lane,seed:0,max:32,finish:null});
