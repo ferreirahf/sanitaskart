@@ -2,13 +2,13 @@ const fs=require('fs'),assert=require('assert'),el={},document={getElementById(i
 let innerWidth=844,innerHeight=390;
 eval(['engine','worlds','hazards','physics','game'].map(x=>fs.readFileSync(x+'.js','utf8')).join('\n')+`
 state.sound=false;current='race';raceRenderer={};
-for(let i=0;i<6;i++){
+for(let i=0;i<tracks.length;i++)if(!tracks[i].weather){
  state.track=i;selectedWeather='poop';startRace();
  const r=race,p=r.player,t=r.track;r.count=0;
  assert(el.trackHUD.textContent.includes('💩'));
  assert(el.raceTip.textContent.includes('não dão pontos'));
  // Alone on the track, the only poops within reach are the ones from the sky.
- r.racers=[p];r.boxes=[];let most=0,hits=0;
+ r.racers=[p];r.boxes=[];r.hazards=null;let most=0,hits=0;
  const seen=new Set(),ren={eye:[0,0,0],dir:[0,0,1],draw(g,...v){assert(v[5].every(Number.isFinite));}};
  for(let n=0;n<1500&&p.progress<t.length*2;n++){
   controls.gas=true;controls.steer=.5*Math.sin(n*.03);tickRace(.03);

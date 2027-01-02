@@ -1,5 +1,5 @@
 const fs=require('fs'),assert=require('assert');
-eval(fs.readFileSync('engine.js','utf8')+fs.readFileSync('physics.js','utf8')+`
+eval(fs.readFileSync('engine.js','utf8')+fs.readFileSync('worlds.js','utf8')+fs.readFileSync('physics.js','utf8')+`
 for(const weather of Object.keys(forecasts)){
  const t=buildTrack(4,weather),c=t.castle,L=t.length;
  // One entrance and one exit. The start, the grid and the finish are outdoors.
