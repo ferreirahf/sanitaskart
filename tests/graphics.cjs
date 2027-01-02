@@ -10,7 +10,7 @@ raceRenderer={begin(){},draw(g){poses.push(g)}};
 playResult=win=>reactions.push(win);selectPage=p=>page=p;
 let count=0;
 raceRenderer.draw=(g,x,y,z,a,s,m)=>{assert(g.a.every(Number.isFinite));assert(m.every(Number.isFinite));count++};
-for(let id=0;id<11;id++){
+for(let id=0;id<roster.length;id++){
  const g=makeCharacter(id,false,true);assert(g.arm);assert(!makeCharacter(id).arm);assert(!makeCharacter(id,true).arm);
  for(let place=1;place<=3;place++)for(let time=0;time<1;time+=.1)paintWinner({canvas:node(),place,id},time,false)
 }

@@ -13,7 +13,7 @@ Use this list on a physical iPhone and iPad. These are manual checks to perform,
 
 - [ ] Use landscape on iPhone and both orientations on iPad. Check safe areas, track card scrolling, the lap selector, top score, minimap and position. Display the Safari toolbar without lifting the accelerator.
 - [ ] Hold the pedal, steer with another finger, release the wheel and confirm it recentres. Release the pedal and coast to a stop. Pause, background the app and resume. Cancel a race and check that it adds no history.
-- [ ] Choose Xixi, try every decoration, and start with 11 drivers. Verify that the countdown place matches the grid. Check turning front wheels, rolling tyres, collisions, overtaking and engine sound.
+- [ ] Choose Xixi, Nuvem de Peidinho and UniFeliz in turn, try every decoration, and start with 13 drivers. Verify that the countdown place matches the grid. Check turning front wheels, rolling tyres, collisions, overtaking and engine sound.
 - [ ] Try all four items and incoming attacks. Verify the three-second hammer pass, lightning stun, projectile slowdown, and flight over traffic with speed retained on landing.
 - [ ] Collect a rival's mini poop. Award 10 points once. Confirm no points from your own exhaust, flight or another corridor. Check total points after returning to history.
 - [ ] Drive each of the six circuits. Check elevation, camera, wheel contact and road markings. In the castle, take a different branch each lap, confirm the merge and finish on the same line. Check that spectators, buildings and moving props stay clear.

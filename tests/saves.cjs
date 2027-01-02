@@ -9,10 +9,11 @@ let poses=[],reactions=[];
 raceRenderer={begin(){},draw(g){poses.push(g)}};
 playResult=win=>reactions.push(win);selectPage=p=>page=p;
 const models=new Set();
-for(let i=0;i<11;i++)for(let mode=0;mode<3;mode++)models.add(makeCharacter(i,mode===1,mode===2));
-assert.equal(models.size,33);
+for(let i=0;i<roster.length;i++)for(let mode=0;mode<3;mode++)models.add(makeCharacter(i,mode===1,mode===2));
+assert.equal(models.size,roster.length*3);
 state.driver=10;state.history=[{rank:11,driver:10,track:2,time:59},{rank:10,driver:9,track:0,time:89}];assert(validSave(JSON.parse(JSON.stringify(state))));
-startRace();race.count=0;tickRace(.01);assert(el.position.innerHTML.includes('/11'));assert.equal(race.player.id,10);
+startRace();race.count=0;tickRace(.01);assert(el.position.innerHTML.includes('/'+roster.length));assert.equal(race.player.id,10);
 state.driver=0;startRace();assert(race.racers.some(a=>a.id===10&&a!==race.player));
-console.log('Xixi player and AI, leaderboard, expression cache and mixed old/new save passed')
+for(const id of [11,12]){state.driver=id;assert(validSave(JSON.parse(JSON.stringify(state))));startRace();assert.equal(race.player.id,id);state.driver=0;startRace();assert(race.racers.some(a=>a.id===id&&a!==race.player))}
+console.log('Xixi, Nuvem de Peidinho and UniFeliz as player and AI, leaderboard, expression cache and mixed old/new save passed')
 `)

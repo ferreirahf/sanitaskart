@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='2.3.0', $=id=>document.getElementById(id), KEY='sanitas-kart-save';
+const VERSION='2.7.0', $=id=>document.getElementById(id), KEY='sanitas-kart-save';
 const lapCount=n=>[3,4,5].includes(n)?n:3;
 let state={laps:3,driver:0,decors:[0],track:0,history:[],sound:true},db=null,reg=null,onlineReady=false;
 function validSave(x){if(!x||!Array.isArray(x.history))return false;return Number.isInteger(x.driver)&&x.driver>=0&&x.driver<roster.length&&Array.isArray(x.decors)&&x.decors.every(v=>Number.isInteger(v)&&v>=0&&v<decor.length)&&Number.isInteger(x.track)&&x.track>=0&&x.track<tracks.length&&x.history.every(h=>h&&typeof h.time==='number'&&Number.isFinite(h.time)&&h.time>=0&&Number.isInteger(h.rank)&&h.rank>=1&&h.rank<=roster.length&&Number.isInteger(h.track)&&h.track>=0&&h.track<tracks.length&&Number.isInteger(h.driver)&&h.driver>=0&&h.driver<roster.length)}
@@ -646,7 +646,7 @@ function advanceHammer(r,p){
 function drawHammer(r,ren,pos,p=r.player){
  const h=p.swing;if(!h)return;
  const time=r.elapsed-h.start,angle=pos.a+(p.yaw||0);
- const handX=[.92,.8,.69,.67,.75,.75,.75,.74,.88,.8,.91][p.id];
+ const handX=[.92,.8,.69,.67,.75,.75,.75,.74,.88,.8,.91,.96,.74][p.id];
  const hand=V.add([pos.x,pos.y+1.56,pos.z],rot([-.548*handX,0,.12],angle));
  const q=h.target?r.track.at(h.target.progress,h.target.lane):r.track.at(p.progress+3.1,p.lane);
  const u=clamp(time/.27,0,1),k=u*u,back=clamp((time-.31)/.34,0,1);
