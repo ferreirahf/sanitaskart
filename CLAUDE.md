@@ -16,6 +16,14 @@ These are classic browser scripts loaded in order at the end of index.html. They
 
 menu.mp3 and race.mp3 are the soundtracks. motor.mp3 supplies engine sound. cheer.wav and oh.wav are result sounds. smash.wav, thunder.wav, plop.wav and wind.wav accompany the four items. Web Audio also generates short cues. The active Apple icon is kart-180.png. The manifest uses kart-192.png and kart-512.png. The two older icon-* files are retained for completeness.
 
+## Rendering
+
+- Each vertex carries a surface material from MAT in engine.js. Set it with geometry.as(MAT.x) before adding shapes. It is stored as blue + 2*id in Geometry and moved to the colour's alpha byte by packMesh. The shader textures each material from one generated noise texture, so there are no image files.
+- SUN is the single light direction for the sky, highlights and shadows. LIGHTS holds the light for each weather, the castle and the menus. Setting geom.env (buildTrack does) switches the renderer to that light.
+- Shadows from the circuit are rendered once per track into a 2048 map and reused. Karts use a soft projected outline (drawKartShadow) plus a contact blob. The castle has baked torchlight instead (torchlight).
+- makeLand returns ground(x,z), the height of the land beside the road. Place scenery with put or add ground() to its height. Hills are banked down to it. The castle floor stays flat.
+- Small verge detail belongs in track.detail, which is skipped beyond 58 units. Renderer.tune lowers the resolution when a device cannot hold the frame rate.
+
 ## Behaviour and extension points
 
 - The flow is splash → driver → garage → tracks → race → results → tracks. The renderer is custom WebGL. Character, kart and stage meshes are procedural. makeCharacter caches normal, sad and cheering poses separately. drawKart places rolling wheels and pivots the front pair. The podium uses the race canvas to draw the winners into separate portrait canvases.
@@ -35,5 +43,5 @@ localStorage uses sanitas-kart-save. IndexedDB uses SanitasKart version 1, store
 1. Work locally on a copy or create a branch. Run node tools/test.cjs before and after the change. These tests evaluate the local game scripts with mocks, so review their setup when renaming functions.
 2. Before releasing changed runtime files, choose a new numeric major.minor.patch version. Keep VERSION in game.js and sw.js aligned with the visible VERSÃO text and every versioned script and stylesheet URL in index.html. The offline worker checks these values. Add any new required files to its assets list and match the actual request URLs. Retest the offline suite if asset counts change.
 3. For standalone hosting, serve the top-level game files together over HTTPS. GitHub Pages can serve main from / (root); .nojekyll makes it publish the files as they are. Keep paths relative and serve the canonical directory root directly with query strings supported. Serve JavaScript with a valid script MIME type and serve the manifest as application/manifest+json. Avoid long-lived caching of sw.js and HTML. Retain the current access restrictions if replacing the original deployment.
-4. The worker downloads and checks the bundle, stores the page last, activates and removes older game caches. The client checks for a newer worker at startup, on reconnect and on resume. A pending reload waits until the race ends. An online URL with ?atualizar=2.1.0 bypasses the cached root for this release. The bare root is the offline entry point. Keep login pages and redirected responses out of the game cache.
+4. The worker downloads and checks the bundle, stores the page last, activates and removes older game caches. The client checks for a newer worker at startup, on reconnect and on resume. A pending reload waits until the race ends. An online URL with ?atualizar=2.2.0 bypasses the cached root for this release. The bare root is the offline entry point. Keep login pages and redirected responses out of the game cache.
 5. Verify the release on a separate test origin, including an upgrade from a previous installation. The existing Sites project requires separate authenticated access. Deploy only on the owner's instruction. Keep the previous runtime for rollback and use a higher version when shipping a rollback so existing clients recognise it.
