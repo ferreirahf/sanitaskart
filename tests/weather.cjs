@@ -8,8 +8,8 @@ for(let id of ['lineup','confetti','results','race','modal','modalContent','clos
 raceRenderer={};drawCard=()=>{};el.choices=node();let random=Math.random;
 for(let i=0;i<tracks.length;i++){
  let length;
- for(let [k,weather] of ['sunny','rain','snow'].entries()){
-  Math.random=()=> (k+.5)/3;
+ for(let [k,weather] of ['sunny','rain','snow','poop'].entries()){
+  Math.random=()=> (k+.5)/4;
   selectPage('tracks');el.choices.children.slice(-tracks.length)[i].onclick();
   Math.random=random;
   assert.equal(selectedWeather,weather);
@@ -19,7 +19,7 @@ for(let i=0;i<tracks.length;i++){
   assert(el.trackHUD.textContent.includes(trackForecast(i,weather).icon));
   if(length)assert.equal(length,t.length);length=t.length;
   let vertices=0,gl=new Proxy({drawArrays:(a,b,c)=>vertices=c},{get:(t,k)=>t[k]||(()=>{})});
-  drawWeather({gl,loc:{},weather:{loc:{}}},weather,1);assert.equal(vertices,[0,13200,9300][k]);
+  drawWeather({gl,loc:{},weather:{loc:{}}},weather,1);assert.equal(vertices,[0,13200,9300,2280][k]);
   console.log(t.cfg.name,weather,'OK')
  }
 }

@@ -89,7 +89,7 @@ function selectPage(p,resetAngle=true){
  if(p==='tracks'&&resetAngle)ch.children[state.track]?.scrollIntoView?.({block:'nearest'})
 }
 function drawCard(c,i){let ctx=c.getContext('2d'),v=tracks[i],w=c.width,h=c.height,gr=ctx.createLinearGradient(0,0,w,h);gr.addColorStop(0,v.sky);gr.addColorStop(1,v.map);ctx.fillStyle=gr;ctx.fillRect(0,0,w,h);ctx.save();ctx.translate(w*.50,h*.5);ctx.scale(1.48,.89);ctx.lineJoin='round';ctx.beginPath();for(let j=0;j<=180;j++){let p=routePoint(v,j/180);if(j===0)ctx.moveTo(p[0],p[2]);else ctx.lineTo(p[0],p[2])}ctx.closePath();ctx.strokeStyle='#34495c70';ctx.lineWidth=15;ctx.stroke();ctx.strokeStyle='#f8eed3';ctx.lineWidth=12;ctx.stroke();ctx.strokeStyle=v.road;if(i===7){const rainbow=ctx.createLinearGradient(-110,0,110,0);['#ff3b4e','#ff8a2b','#ffd935','#3fdc6a','#27c8f2','#4a6bff','#b04cf5'].forEach((c,k)=>rainbow.addColorStop(k/6,c));ctx.strokeStyle=rainbow}ctx.lineWidth=9.8;ctx.stroke();ctx.strokeStyle='#ffffffa0';ctx.lineWidth=.7;ctx.setLineDash([2.5,2.5]);ctx.stroke();ctx.setLineDash([]);ctx.restore();ctx.font='43px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(v.emoji,w/2,h/2);ctx.fillStyle='#fffb';ctx.fillRect(w*.50-3,h*.50+routePoint(v,0)[2]*.89-8,6,16)}
-function renderMenu(dt){if(!menuRenderer)return;let r=menuRenderer,canvas=$('view'),asp=canvas.clientWidth/Math.max(1,canvas.clientHeight);if(page!=='tracks'&&!dragging&&performance.now()>dragUntil)angle+=dt*.15;if(page==='tracks'){let t=buildTrack(state.track,selectedWeather);let a=(angle-.31)*.72+.6172,dist=asp<.8?210/Math.max(.45,asp):203;let eye=[Math.sin(a)*dist,dist*.93,Math.cos(a)*dist];r.begin(eye,[0,0,0],t.cfg.sky,asp<.8?64:49,Math.max(650,dist*2.1),dist*.55);r.draw(t.geom);if(t.scenery)t.scenery.draw(r,0,true);return}
+function renderMenu(dt){if(!menuRenderer)return;let r=menuRenderer,canvas=$('view'),asp=canvas.clientWidth/Math.max(1,canvas.clientHeight);if(page!=='tracks'&&!dragging&&performance.now()>dragUntil)angle+=dt*.15;if(page==='tracks'){let t=buildTrack(state.track,selectedWeather);let a=(angle-.31)*.72+.6172,dist=asp<.8?210/Math.max(.45,asp):203;let eye=[Math.sin(a)*dist,dist*.93,Math.cos(a)*dist];r.begin(eye,[0,0,0],t.cfg.sky,asp<.8?64:49,Math.max(650,dist*2.1),dist*.55);if(t.hall)r.draw(t.hall);r.draw(t.geom);if(t.scenery)t.scenery.draw(r,0,true);return}
  let isKart=page==='garage',dist=(isKart?5.9:5.0)*(Math.max(1,(isKart?.73:.55)/asp)),target=[0,isKart?1.4:1.35,0],eye=[Math.sin(angle)*dist,3.55,Math.cos(angle)*dist];r.begin(eye,target,'#385671',asp<.65?57:47,43);r.draw(stage);r.draw(shadow,0,.084,0,0,isKart?.98:.64);if(isKart){const kart=makeKart(state.driver,state.decors,false);r.draw(kart,0,.1,0);if(kart.propeller){garageSpin=(garageSpin+dt*8)%TAU;drawPropeller(r,model(0,.1,0),garageSpin)}}else r.draw(makeCharacter(state.driver),0,.1,0);}
 $('enter').onclick=()=>{ensureAudio();if(!menuRenderer&&!initRenderer())return;show('menu');selectPage('characters')};$('home').onclick=()=>{show('splash')};$('back').onclick=()=>{if(page==='tracks')selectPage('garage');else if(page==='garage')selectPage('characters');else show('splash')};$('next').onclick=()=>{uiBeep();if(page==='characters')selectPage('garage');else if(page==='garage')selectPage('tracks');else startRace()};for(let b of document.querySelectorAll('[data-step]'))b.onclick=()=>selectPage(b.dataset.step);
 $('view').addEventListener('pointerdown',e=>{dragging=true;dragX=viewX(e);$('view').setPointerCapture(e.pointerId)});$('view').addEventListener('pointermove',e=>{if(dragging){angle+=(viewX(e)-dragX)*.013;dragX=viewX(e);dragUntil=performance.now()+2200}});for(let n of ['pointerup','pointercancel','lostpointercapture'])$('view').addEventListener(n,()=>dragging=false);
@@ -254,8 +254,8 @@ function startRace(){
   race.boxes=race.boxes.filter(b=>!f.inside(b.progress));
   for(const side of [-1,1])for(const offset of [24,75])race.boxes.push({progress:f.start+offset+rng()*8,lane:side*2.85,available:0,taken:Array(roster.length).fill(-1)})
  }
- race.hazards=makeHazards(t,race.boxes,rng);$('raceTip').textContent=t.cfg.tip||RACE_TIP;
- race.rank=ranking();resetControls();updateItem(race);$('countdown').classList.remove('hidden');$('countdown').textContent='3';$('raceTip').classList.remove('hidden');$('trackHUD').textContent=trackForecast(state.track,t.cfg.weather).icon+' '+t.cfg.name;$('position').innerHTML=race.rank+'<span>/'+racers.length+'</span>';$('lap').innerHTML='1<span>/'+race.laps+'</span>';$('clock').textContent='00:00.00';$('speed').textContent='0';$('speedBar').style.width='0%';$('confetti').replaceChildren();show('race');ensureAudio();tone(400,.14,.12)}
+ race.hazards=makeHazards(t,race.boxes,rng);
+ race.rank=ranking();resetControls();updateItem(race);$('countdown').classList.remove('hidden');$('countdown').textContent='3';$('raceTip').classList.remove('hidden');$('raceTip').textContent=poopRain(race)?'Chuva de cocós! Os pequeninos que caem do céu não dão pontos.':t.cfg.tip||RACE_TIP;$('trackHUD').textContent=trackForecast(state.track,t.cfg.weather).icon+' '+t.cfg.name;$('position').innerHTML=race.rank+'<span>/'+racers.length+'</span>';$('lap').innerHTML='1<span>/'+race.laps+'</span>';$('clock').textContent='00:00.00';$('speed').textContent='0';$('speedBar').style.width='0%';$('confetti').replaceChildren();show('race');ensureAudio();tone(400,.14,.12)}
 function formatTime(s){let m=Math.floor(s/60),ss=Math.floor(s%60),d=Math.floor((s%1)*100);return String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')+'.'+String(d).padStart(2,'0')}
 function ranking(){let r=race,pl=r.player;return 1+r.racers.filter(a=>a!==pl&&(a.finish!==null?(pl.finish===null||a.finish<pl.finish):pl.finish===null&&a.progress>pl.progress)).length}
 function tickRace(dt){let r=race;if(!r||r.paused||r.finished)return;let t=r.track,p=r.player;
@@ -265,7 +265,7 @@ function tickRace(dt){let r=race;if(!r||r.paused||r.finished)return;let t=r.trac
  let steps=Math.ceil(dt*90),step=dt/steps;
  r.elapsed-=dt;
  for(let n=0;n<steps;n++){
-  r.elapsed+=step;advanceItems(r);traffic(r,step,controls);advanceHazards(r,step);collectBox(r);updateDrops(r);
+  r.elapsed+=step;advanceItems(r);traffic(r,step,controls);advanceHazards(r,step);collectBox(r);updateDrops(r);updatePoopRain(r);
   if(p.progress>=r.laps*t.length){r.elapsed-=Math.max(0,p.progress-r.laps*t.length)/Math.max(.001,p.speed);break}
  }
  updateItem(r);
@@ -321,6 +321,48 @@ function exhaustTrail(r,ren){
   ren.draw(miniPoop,q.x,q.y+.082+Math.max(0,y),q.z,q.a+PI+.3*Math.sin(age*12),scale)
  }
 }
+// Tiny poops that fall on the road in this weather. They have no face, are much smaller
+// than exhaust drops, and never touch the score or the speed of a kart.
+const rainPoop=new Geometry(MAT.gloss);
+rainPoop.ell(0,.10,0,.22,.11,.20,'#7d3d20',0,0,0,7);
+rainPoop.ell(0,.22,0,.155,.095,.145,'#9a5229',0,0,0,7);
+rainPoop.ell(.015,.32,0,.095,.075,.09,'#b06734',0,0,0,6);
+rainPoop.ell(.04,.395,0,.045,.065,.045,'#bd7540',0,0,-.4,5);
+const RAIN_FALL=1.05,RAIN_LIFE=3.6,RAIN_SPLAT=.7;
+function poopRain(r){return r.track.cfg.weather==='poop'}
+function rainHeight(age){return 12*Math.max(0,1-age/RAIN_FALL)}
+function updatePoopRain(r,random=Math.random){
+ if(!poopRain(r))return;
+ const now=r.elapsed,p=r.player,rain=r.rain||(r.rain=[]);
+ if(now>=(r.nextRain||0)){
+  r.nextRain=now+.09+.07*random();
+  const progress=p.progress+9+random()*49;
+  // The castle roof keeps them out, but they fall again beyond the gate.
+  if(!r.track.castle?.inside(wrap(progress,r.track.length)))rain.push({progress,lane:(random()*2-1)*4.7,born:now,spin:random()*TAU,size:.62+.3*random()})
+ }
+ for(let i=rain.length-1;i>=0;i--){
+  const d=rain[i],age=now-d.born;
+  if(age>=RAIN_LIFE||(d.hit!=null&&now-d.hit>=RAIN_SPLAT)){rain.splice(i,1);continue}
+  if(d.hit!=null||rainHeight(age)>1.5)continue;
+  for(const car of r.racers){
+   if(car.finish!==null||flying(car,r)||Math.abs(gap(car,d,r.track.length))>1.2||Math.abs(car.lane-d.lane)>1.1||separatePaths(r.track,car,d))continue;
+   d.hit=now;if(car===p)tone(190,.09,.05);break
+  }
+ }
+}
+function drawPoopRain(r,ren){
+ if(!r.rain)return;
+ for(const d of r.rain){
+  const age=r.elapsed-d.born,q=r.track.at(d.progress,d.lane),x=q.x-ren.eye[0],z=q.z-ren.eye[2];
+  if(x*x+z*z>54*54||x*ren.dir[0]+z*ren.dir[2]<-2)continue;
+  // Squash on landing, and flatten completely under a kart.
+  const land=age-RAIN_FALL,flat=d.hit!=null?.16:land>0&&land<.3?1-.45*Math.sin(PI*land/.3):1;
+  const end=d.hit!=null?RAIN_SPLAT-(r.elapsed-d.hit):RAIN_LIFE-age,size=d.size*clamp(end*4,.01,1);
+  const m=model(q.x,q.y+.08+rainHeight(age),q.z,d.spin+(land<0?age*5:0),size),wide=1+(1-flat)*.75;
+  for(let k=0;k<3;k++){m[k]*=wide;m[k+4]*=flat;m[k+8]*=wide}
+  ren.draw(rainPoop,0,0,0,0,1,m)
+ }
+}
 function roadPose(t,d,lane){
  const q=t.at(d,lane),back=t.at(d-1,lane),front=t.at(d+1,lane);
  q.pitch=-Math.atan2(front.y-back.y,Math.hypot(front.x-back.x,front.z-back.z));
@@ -331,12 +373,14 @@ function wheelSteer(r,car,q){
  const turn=car===r.player?-.47*controls.steer:1.75*(car.yaw||0);
  return clamp(turn+bend,-.53,.53)
 }
-function renderRace(dt){if(!race||!raceRenderer)return;let r=race,t=r.track,p=r.player,v=t.at(p.progress,p.lane);let lift=altitude(r),ahead=t.at(p.progress+8,p.lane*.72),behind=t.at(p.progress-7.5,p.lane*.82),eye=[behind.x,behind.y+4.55+lift*(t.fork?1:1.41)+(r.shake||0)*Math.sin(animTime*.09),behind.z],target=[ahead.x,ahead.y+.95+lift*.79,ahead.z];if(!r.camera)r.camera={eye,target};else{let f=clamp(dt*10,0,1);for(let j=0;j<3;j++){r.camera.eye[j]=mix(r.camera.eye[j],eye[j],f);r.camera.target[j]=mix(r.camera.target[j],target[j],f)}}let ren=raceRenderer;ren.begin(r.camera.eye,r.camera.target,t.cfg.sky,$('raceView').clientWidth/$('raceView').clientHeight<.85?69:62,335);ren.tune?.(dt);ren.draw(t.geom);ren.draw(t.detail);ren.draw(t.cfg.shape===7?spaceShell:skyShell);if(!r.paused&&!r.finished)r.sceneTime=(r.sceneTime||0)+dt;animateTrack(ren,t,r.sceneTime||0);
- for(let a of r.racers){if(a.finish!==null&&a!==p)continue;let q=roadPose(t,a.progress,a.lane);if(a!==p&&Math.hypot(q.x-v.x,q.z-v.z)>95)continue;if(isSmall(a,r))continue;const base=pitchModel(model(q.x,q.y+.071,q.z,q.a,.92),q.pitch),air=a===p?lift:altitude(r,a);
+function renderRace(dt){if(!race||!raceRenderer)return;let r=race,t=r.track,p=r.player,v=t.at(p.progress,p.lane);let lift=altitude(r),ahead=t.at(p.progress+8,p.lane*.72),behind=t.at(p.progress-7.5,p.lane*.82),eye=[behind.x,behind.y+4.55+lift*(t.fork?1:1.41)+(r.shake||0)*Math.sin(animTime*.09),behind.z],target=[ahead.x,ahead.y+.95+lift*.79,ahead.z];if(!r.camera)r.camera={eye,target};else{let f=clamp(dt*10,0,1);for(let j=0;j<3;j++){r.camera.eye[j]=mix(r.camera.eye[j],eye[j],f);r.camera.target[j]=mix(r.camera.target[j],target[j],f)}}let ren=raceRenderer;ren.begin(r.camera.eye,r.camera.target,t.cfg.sky,$('raceView').clientWidth/$('raceView').clientHeight<.85?69:62,335);ren.tune?.(dt);drawWorld(ren,t);if(!r.paused&&!r.finished)r.sceneTime=(r.sceneTime||0)+dt;animateTrack(ren,t,r.sceneTime||0);
+ for(let a of r.racers){if(a.finish!==null&&a!==p)continue;let q=roadPose(t,a.progress,a.lane);if(a!==p&&Math.hypot(q.x-v.x,q.z-v.z)>95)continue;if(isSmall(a,r))continue;sceneLight(ren,t,a.progress);const base=pitchModel(model(q.x,q.y+.071,q.z,q.a,.92),q.pitch),air=a===p?lift:altitude(r,a);
   if(air<2)ren.draw(shadow,0,0,0,0,1,base);
-  if(t.cfg.weather==='sunny'&&!t.fork)drawKartShadow(ren,matMul(base,model(0,0,0,a.yaw||0)),q.a+(a.yaw||0),q.pitch||0,air,.92);
-  drawKart(ren,a,q,.09+(a===p?lift:altitude(r,a)),.87,wheelSteer(r,a,q))}drawHazards(r,ren);drawItems(r,ren,v,lift);drawHammer(r,ren,v);exhaustTrail(r,ren);drawGhosts(r,ren);if(t.cfg.shape!==4)drawWeather(ren,t.cfg.weather,r.sceneTime||0);drawMap()}
-function drawMap(){let c=$('minimap'),ctx=c.getContext('2d'),t=race.track,scale=Math.min((c.width-35)/(t.cfg.rx*2.35),(c.height-28)/(t.cfg.rz*2.35));let tr=(p)=>[c.width/2+p[0]*scale,c.height/2-p[2]*scale];ctx.clearRect(0,0,c.width,c.height);ctx.beginPath();t.pts.forEach((p,i)=>{
+  if(t.cfg.weather==='sunny'&&!t.castle?.inside(wrap(a.progress,t.length)))drawKartShadow(ren,matMul(base,model(0,0,0,a.yaw||0)),q.a+(a.yaw||0),q.pitch||0,air,.92);
+  drawKart(ren,a,q,.09+(a===p?lift:altitude(r,a)),.87,wheelSteer(r,a,q))}sceneLight(ren,t,p.progress);drawHazards(r,ren);drawItems(r,ren,v,lift);drawHammer(r,ren,v);exhaustTrail(r,ren);drawPoopRain(r,ren);drawGhosts(r,ren);if(!t.castle||t.castle.view(ren).outside)drawWeather(ren,t.cfg.weather,r.sceneTime||0,t.castle?.box);drawMap()}
+function drawMap(){let c=$('minimap'),ctx=c.getContext('2d'),t=race.track,scale=Math.min((c.width-35)/(t.cfg.rx*2.35),(c.height-28)/(t.cfg.rz*2.35));let tr=(p)=>[c.width/2+p[0]*scale,c.height/2-p[2]*scale];ctx.clearRect(0,0,c.width,c.height);
+ if(t.castle){const [x0,z0,x1,z1]=t.castle.box,a=tr([x0,0,z1]),b=tr([x1,0,z0]);ctx.fillStyle='#7a5aa066';ctx.fillRect(a[0],a[1],b[0]-a[0],b[1]-a[1])}
+ ctx.beginPath();t.pts.forEach((p,i)=>{
  let [x,y]=tr(p);
  if(t.fork?.inside(t.ls[i]))y+=t.fork.offset(t.ls[i])*scale;
  i?ctx.lineTo(x,y):ctx.moveTo(x,y)
