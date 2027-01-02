@@ -98,5 +98,8 @@ function traffic(r,dt,input){
  for(let a of cars){
   const radius=.411*(isSmall(a,r)?.38:.87);
   a.roll=((a.roll||0)+a.step/radius)%(2*Math.PI);
+  spinPropeller(a,dt);
   a.progress+=a.step;if(a!==p&&a.progress>=finish)a.finish=r.elapsed-(a.progress-finish)/Math.max(.001,a.speed)}
 }
+// Idles on the grid and turns faster with speed, but slowly enough for three blades to read at 30 frames/s.
+function spinPropeller(a,dt){a.spin=((a.spin||0)+(6+a.speed*.42)*dt)%(2*Math.PI)}
