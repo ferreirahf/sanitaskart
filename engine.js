@@ -465,17 +465,33 @@ const roster=[
 {name:'Schnauzer Miniatura Branco',emoji:'🐕',desc:'Patas pequenas, uma enorme paixão pelas corridas.',accent:'#e1e2e8'},
 {name:'Robô Maluco',emoji:'🤖',desc:'100% circuitos. 0% juízo.',accent:'#8fcbd8'},
 {name:'Lobo Palhaço',emoji:'🐺',desc:'O brincalhão mais feroz sobre quatro rodas.',accent:'#fb8bba'},
-{name:'Xixi',emoji:'<svg aria-hidden="true" width="1.25em" height="1.25em" viewBox="0 0 40 40"><path fill="#ffda20" d="M20 1C17 12 5 17 5 25a15 14 0 0 0 30 0C35 17 23 12 20 1"/><ellipse cx="14" cy="23" rx="6" ry="7" fill="white"/><ellipse cx="26" cy="23" rx="6" ry="7" fill="white"/><path fill="#152342" d="M12 23a3.5 5 0 1 0 7 0 3.5 5 0 1 0-7 0M21 23a3.5 5 0 1 0 7 0 3.5 5 0 1 0-7 0M16 31h8q-4 8-8 0"/><circle cx="15" cy="21" r="1.5" fill="white"/><circle cx="24" cy="21" r="1.5" fill="white"/></svg>',desc:'Uma gotinha amarela com os olhos postos na vitória!',accent:'#ffcf19'}
+{name:'Xixi',emoji:'<svg aria-hidden="true" width="1.25em" height="1.25em" viewBox="0 0 40 40"><path fill="#ffda20" d="M20 1C17 12 5 17 5 25a15 14 0 0 0 30 0C35 17 23 12 20 1"/><ellipse cx="14" cy="23" rx="6" ry="7" fill="white"/><ellipse cx="26" cy="23" rx="6" ry="7" fill="white"/><path fill="#152342" d="M12 23a3.5 5 0 1 0 7 0 3.5 5 0 1 0-7 0M21 23a3.5 5 0 1 0 7 0 3.5 5 0 1 0-7 0M16 31h8q-4 8-8 0"/><circle cx="15" cy="21" r="1.5" fill="white"/><circle cx="24" cy="21" r="1.5" fill="white"/></svg>',desc:'Uma gotinha amarela com os olhos postos na vitória!',accent:'#ffcf19'},
+{name:'Nuvem de Peidinho',emoji:'<svg aria-hidden="true" width="1.25em" height="1.25em" viewBox="0 0 40 40"><path fill="none" stroke="#c9e86a" stroke-width="2.4" stroke-linecap="round" d="M13 9q-3-2 0-4t0-4M21 7q-3-2 0-3.5t0-3M29 9q-3-2 0-4t0-4"/><path fill="#8fc93a" d="M10 37a8 8 0 0 1-3-15 8 8 0 0 1 8-9 9 9 0 0 1 14 2 7 7 0 0 1 5 8 7.5 7.5 0 0 1-3 14z"/><ellipse cx="15" cy="24" rx="4" ry="5" fill="#fff"/><ellipse cx="25" cy="24" rx="4" ry="5" fill="#fff"/><circle cx="16" cy="25" r="2.4" fill="#152342"/><circle cx="24" cy="25" r="2.4" fill="#152342"/><path fill="#33501a" d="M15 31h10q-5 6-10 0"/></svg>',desc:'Uma nuvem verde e malcheirosa. Quem fica para trás que tape o nariz!',accent:'#a5cf2c'},
+{name:'UniFeliz',emoji:'🦄',desc:'Um unicórnio arco-íris que espalha alegria em cada curva.',accent:'#a77bff'}
 ];
 const charCache=[];
 function eyes(g,y,z,x=.29,scale=1){const mat=g.mat;g.as(MAT.gloss);for(let s of [-1,1]){g.ell(s*x,y,z,.19*scale,.24*scale,.1*scale,'#fff9f1');g.ell(s*x+.025*scale,y+.005*scale,z+.08*scale,.092*scale,.128*scale,.045*scale,'#14283d');g.ell(s*x+.055*scale,y+.06*scale,z+.116*scale,.032*scale,.035*scale,.02*scale,'#ffffff')}g.as(mat)}
 function smile(g,y,z,w=.32){g.ell(0,y,z,w,.135,.06,'#462c39');g.ell(0,y-.045,z+.035,w*.61,.056,.03,'#f98b96');g.box(0,y+.045,z+.048,w*1.15,.058,.035,'#fff6dc')}
 function limbs(g,col,feet=col,bodyY=.8,armX=.8){for(let s of [-1,1]){g.ell(s*.37,.24,.14,.29,.26,.38,feet);g.ell(s*.36,.48,0,.2,.35,.21,col);if(g.cheering){g.shoulder=[armX-.11,bodyY+.36,col];continue}g.ell(s*armX,bodyY+.16,0,.2,.43,.22,col,0,0,s*.36);g.ell(s*(armX+.12),bodyY-.16,.06,.22,.21,.23,col)}}
 function crown(g,y,c='#f5cb3b'){g.as(MAT.metal).cyl(0,y,0,.49,.5,.18,c);for(let i=0;i<7;i++){let t=i*TAU/7;g.cyl(Math.cos(t)*.43,y+.2,Math.sin(t)*.43,.13,0,.34,c,0,0,0,8);g.ell(Math.cos(t)*.43,y+.39,Math.sin(t)*.43,.075,.075,.075,'#fb7699',0,0,0,10)}g.as(MAT.gloss).ell(0,y,.49,.12,.12,.06,'#59d9dd').as(MAT.plain)}
+// A smooth tube through a list of points. radius(t) tapers it from 0 to 1. Use it for hair, stripes and wisps.
+function tube(g,pts,radius,col,n=7){
+ const c=color(col),last=pts.length-1;
+ const rings=pts.map((p,i)=>{
+  const along=V.norm(V.sub(pts[Math.min(last,i+1)],pts[Math.max(0,i-1)]));
+  const u=V.norm(V.cross(Math.abs(along[0])<.8?[1,0,0]:[0,0,1],along)),w=V.cross(along,u),r=radius(i/last);
+  return Array.from({length:n},(_,k)=>{const a=k*TAU/n,out=V.add(V.mul(u,Math.cos(a)),V.mul(w,Math.sin(a)));return [V.add(p,V.mul(out,r)),out]})
+ });
+ for(let i=0;i<last;i++)for(let k=0;k<n;k++){
+  const [a,na]=rings[i][k],[b,nb]=rings[i][(k+1)%n],[d,nd]=rings[i+1][k],[e,ne]=rings[i+1][(k+1)%n];
+  g.tri(a,b,e,c,na,nb,ne);g.tri(a,e,d,c,na,ne,nd)
+ }
+ return g
+}
 function makeCharacter(i,sad=false,cheer=false){
  const key=i+roster.length*(sad?1:cheer?2:0);
  if(charCache[key])return charCache[key];
- let g=new Geometry([MAT.gloss,MAT.plain,MAT.plain,MAT.plain,MAT.plain,MAT.plain,MAT.plain,MAT.fur,MAT.metal,MAT.fur,MAT.gloss][i]);
+ let g=new Geometry([MAT.gloss,MAT.plain,MAT.plain,MAT.plain,MAT.plain,MAT.plain,MAT.plain,MAT.fur,MAT.metal,MAT.fur,MAT.gloss,MAT.plain,MAT.fur][i]);
  if(cheer)g.cheering=true;
  function grin(x,y,z,w){
   // Curved mouth, bright upper teeth and a pink tongue.
@@ -497,7 +513,7 @@ function makeCharacter(i,sad=false,cheer=false){
    let t=j/8;g.ell(x+t*w,y+w*(.19-.53*t*t),z-.035*t*t,.037,.036,.032,col,0,0,0,9)
   }
  }
- function mouth(g,y,z,w){if(sad)frown(0,y,z+.064,w*.83);else if(cheer)grin(0,y,z+(i===9?.115:.077),w*1.14);else smile(g,y,z,w)}
+ function mouth(g,y,z,w){if(sad)frown(0,y,z+.064,w*.83);else if(cheer)grin(0,y,z+(i===9||i===12?.115:.077),w*1.14);else smile(g,y,z,w)}
 
 switch(i){
 case 0:
@@ -602,11 +618,85 @@ case 10:{
  mouth(g,.846,.72,.21);
  break
 }
+case 11:{
+ limbs(g,'#9ccb45','#6f9c31',.82,.84);
+ // Overlapping puffs, tinted from a murky base to a bright, billowing top.
+ const from=g.a.length;
+ for(const [x,y,z,r] of [[0,1.22,.02,.74],[-.56,1.0,.05,.47],[.56,1.0,.05,.47],[-.62,1.42,-.02,.42],[.64,1.38,-.04,.40],[-.3,1.84,-.03,.47],[.3,1.77,-.05,.44],[.04,2.02,-.12,.36],[0,.75,.1,.48],[-.36,.72,-.08,.36],[.36,.72,-.08,.36],[-.3,1.05,-.42,.42],[.34,1.1,-.4,.42],[0,1.62,-.4,.46]])g.ell(x,y,z,r,r*.9,r*.88,'#ffffff',0,0,0,20);
+ const low=color('#5f8f2c'),high=color('#c6ea62');
+ for(let k=from;k<g.a.length;k+=9){
+  const t=clamp((g.a[k+1]-.42)/1.75,0,1)*.78+.22*clamp(g.a[k+4]*.5+.5,0,1);
+  for(let j=0;j<3;j++)g.a[k+6+j]+=mix(low[j],high[j],t)-1;
+  // Lean the normals outwards so the puffs melt into one soft shape.
+  const n=V.norm(V.add(V.mul(g.a.slice(k+3,k+6),.42),V.mul(V.norm([g.a[k],g.a[k+1]-1.3,g.a[k+2]]),.58)));
+  for(let j=0;j<3;j++)g.a[k+3+j]=n[j]
+ }
+ // Wavy stink lines and loose puffs float clear of the top.
+ for(const [x,z,phase,foot] of [[-.50,-.08,0,2.40],[.04,-.14,1,2.50],[.56,-.1,0,2.34]]){
+  const at=k=>[x+.075*Math.sin(phase+k*.52),foot+.026*k,z];
+  tube(g,Array.from({length:15},(_,k)=>at(k)),t=>.006+.046*Math.sin(PI*t),'#e4f59a')
+ }
+ for(const [x,y,z,r] of [[-.98,1.86,-.12,.13],[1.0,1.8,-.1,.11],[.86,2.1,-.2,.075],[-.8,2.16,-.2,.08]])g.ell(x,y,z,r,r*.9,r,'#bfe05f');
+ eyes(g,1.46,.585,.28,1.12);
+ // One raised brow gives a cheeky look.
+ if(!sad)for(const s of [-1,1])g.ell(s*.29,1.80+(s>0?.05:0),.45,.17,.04,.05,'#4d7423',0,0,s>0?.16:.2);
+ else for(const s of [-1,1])g.ell(s*.29,1.79,.45,.17,.04,.05,'#4d7423',0,0,-s*.3);
+ for(const s of [-1,1])g.ell(s*.53,1.15,.53,.13,.075,.05,'#f2a05f',0,0,s*.12);
+ if(sad)mouth(g,1.02,.60,.27);else grin(0,1.06,.69,cheer?.31:.24);
+ break
+}
+case 12:{
+ const rainbow=['#ff4f64','#ff9a35','#ffe045','#4fd069','#3fa9ff','#a05cf0'];
+ limbs(g,'#fbf3ff','#a05cf0',.86,.62);
+ g.ell(0,.91,0,.58,.64,.46,'#fbf3ff');g.ell(0,1.76,0,.60,.56,.53,'#fffaff');
+ // A rainbow follows the curve of the tummy.
+ g.as(MAT.plain);
+ rainbow.forEach((c,k)=>{
+  const r=.40-.045*k;
+  tube(g,Array.from({length:15},(_,j)=>{
+   const a=j*PI/14,x=r*Math.cos(a),y=.74+r*Math.sin(a);
+   return [x,y,.458*Math.sqrt(Math.max(0,1-(x/.58)**2-((y-.91)/.64)**2))]
+  }),()=>.027,c,6)
+ });
+ // Six locks run from the forehead over the crown and down the back.
+ rainbow.forEach((c,k)=>{
+  const x=(k-2.5)*.125;
+  tube(g,Array.from({length:16},(_,j)=>{
+   const a=-.72+j*.185;
+   return [x*(1+.16*Math.sin(j*.7)),1.72+.63*Math.cos(a)-Math.max(0,a-1.35)*.42,-.02-.61*Math.sin(a)]
+  }),t=>.03+.075*Math.sin(PI*clamp(t*.86+.12,0,1))**.6,c,8);
+  // The fringe sweeps to one side and the tail fans out behind.
+  tube(g,Array.from({length:7},(_,j)=>[.07-.055*j-.045*k,2.29-.006*j*j-.03*k,.45-.02*j-.03*k]),t=>.015+.075*Math.sin(PI*clamp(t*.8+.2,0,1)),c);
+  const tail=k-2.5;
+  tube(g,Array.from({length:8},(_,j)=>[tail*(.05+.018*j),.66+.09*j-.019*j*j,-.40-.052*j]),t=>.012+.07*Math.sin(PI*clamp(t*.86+.12,0,1)),c)
+ });
+ g.as(MAT.fur);
+ for(const s of [-1,1]){
+  g.cyl(s*.45,2.29,-.03,.155,.015,.46,'#fbf3ff',0,0,-s*.25,12);
+  g.cyl(s*.45,2.27,.045,.09,.01,.34,'#ffa9cf',0,0,-s*.25,10);
+  g.ell(s*.44,1.57,.44,.11,.07,.04,'#ff9cc4',0,0,s*.15)
+ }
+ // Golden horn with a raised spiral.
+ const tip=[0,2.86,.47],root=[0,2.2,.36];
+ g.as(MAT.metal).link(root,tip,.125,'#ffd34e',.012,16);
+ tube(g,Array.from({length:37},(_,j)=>{
+  const t=j/38,a=j*.68,r=mix(.128,.014,t);
+  return [r*Math.cos(a),mix(root[1],tip[1],t),mix(root[2],tip[2],t)+r*Math.sin(a)]
+ }),t=>.026-.016*t,'#fff0a8',5);
+ g.as(MAT.fur);
+ eyes(g,1.84,.49,.27,1.0);
+ g.as(MAT.plain);
+ for(const s of [-1,1])for(let j=0;j<3;j++)g.ell(s*(.36+.055*j),2.04-.045*j,.53-.03*j,.022,.07,.02,'#5b2a78',0,0,-s*(.45+.25*j),8);
+ g.as(MAT.fur).ell(0,1.49,.55,.37,.27,.29,'#ffd3e6');
+ for(const s of [-1,1])g.ell(s*.14,1.62,.79,.036,.047,.025,'#c9629a');
+ if(sad)mouth(g,1.42,.79,.23);else grin(0,1.45,cheer?.89:.875,cheer?.26:.2);
+ break
+}
 case 9:
  limbs(g,'#8c91ab','#40485d',1.0,.68);g.ell(0,.91,0,.60,.62,.44,'#773c94');g.ell(0,1.72,-.03,.66,.57,.53,'#8f9ab2');for(let s of [-1,1]){g.cyl(s*.43,2.27,-.07,.24,0,.61,'#62718d',0,0,-s*.25,10);g.cyl(s*.43,2.28,.035,.13,0,.4,'#e3b2bd',0,0,-s*.25,10);g.ell(s*.50,1.52,.26,.28,.22,.25,'#d0d8e1');g.ell(s*.28,1.86,.45,.26,.27,.12,'#f2e7ec');g.ell(s*.44,1.61,.49,.1,.07,.035,'#e36ca4')}eyes(g,1.88,.5,.28,.82);g.ell(0,1.55,.61,.41,.26,.3,'#dce4e8');mouth(g,1.46,.82,.29);g.ell(0,1.68,.87,.18,.15,.13,'#f94c63');g.torus(0,1.28,0,.54,.11,'#f3d750');for(let s of [-1,1])g.ell(s*.27,1.23,.47,.29,.12,.10,s<0?'#f576ac':'#5fe2ce');g.ell(0,1.22,.57,.14,.14,.07,'#e9d76a');g.cyl(.16,2.47,-.02,.33,0,.56,'#ef6c99',0,0,-.38,14);g.ell(.25,2.76,-.02,.12,.12,.12,'#ffe27c');break;
 }
  if(sad){
-  const [x,y,z]=[[.34,1.32,.585],[.31,1.82,.592],[.25,1.0,.515],[.55,1.47,.54],[.262,1.81,.59],[.28,1.77,.584],[.237,1.82,.56],[.34,1.625,.695],[.28,1.865,.61],[.34,1.73,.723],[.39,1.02,.755]][i];
+  const [x,y,z]=[[.34,1.32,.585],[.31,1.82,.592],[.25,1.0,.515],[.55,1.47,.54],[.262,1.81,.59],[.28,1.77,.584],[.237,1.82,.56],[.34,1.625,.695],[.28,1.865,.61],[.34,1.73,.723],[.39,1.02,.755],[.40,1.16,.63],[.36,1.66,.66]][i];
   for(let side of [-1,1]){
    const h=y-(side>0?.048:0);
    g.ell(side*x,h,z,.057,.105,.05,'#45c7ff');
