@@ -57,6 +57,7 @@ const LIGHTS={
  sunny:{sun:[2.55,2.14,1.54],sky:[.42,.59,.90],low:[.29,.27,.21]},
  rain:{sun:[.30,.33,.37],sky:[.80,.90,1.02],low:[.34,.36,.38]},
  snow:{sun:[1.15,1.06,.94],sky:[.50,.62,.86],low:[.40,.46,.58]},
+ poop:{sun:[1.34,1.06,.70],sky:[.60,.60,.58],low:[.34,.29,.20]},
  castle:{sun:[.62,.47,.40],sky:[.60,.52,.86],low:[.42,.30,.34]}
 };
 // A small tiling noise texture drives every surface: fine height, broad clouds, and the slope of the height.
@@ -708,9 +709,9 @@ function curve(obj,t){
 }
 const trackCache=[];
 const forecasts={
- sunny:{icon:'☀️',label:'Sol'},rain:{icon:'🌧️',label:'Chuva'},snow:{icon:'❄️',label:'Neve'}
+ sunny:{icon:'☀️',label:'Sol'},rain:{icon:'🌧️',label:'Chuva'},snow:{icon:'❄️',label:'Neve'},poop:{icon:'💩',label:'Chuva de cocós'}
 };
-function chooseWeather(){return ['sunny','rain','snow'][Math.floor(Math.random()*3)]}
+function chooseWeather(){const all=Object.keys(forecasts);return all[Math.floor(Math.random()*all.length)]}
 // Each hill has a centre, half-length (fractions of a lap) and height.
 // The cosine profile joins flat road with zero slope at both ends.
 const hills=[
@@ -973,6 +974,7 @@ function buildTrack(i,weather='sunny'){
  if(trackCache[i]?.cfg.weather===weather)return trackCache[i];
  const cfg={...tracks[i],weather};
  if(weather==='snow'){cfg.sky='#b6cfe2';if(i<4)cfg.ground='#e2eff7'}
+ if(weather==='poop')cfg.sky='#cbb78f';
  if(weather==='rain'){
   cfg.sky='#8297ac';cfg.ground=color(cfg.ground).map(v=>v*.8);
   cfg.road=color(cfg.road).map(v=>v*.76)
@@ -1264,30 +1266,43 @@ function animateTrack(ren,t,time){
 // A repeating world-space volume keeps precipitation continuous around the chase camera.
 const weatherVS=`precision highp float;
 attribute vec3 seed;attribute vec3 corner;
-uniform vec3 eye;uniform mat4 vp;uniform float clockTime,rain;
+uniform vec3 eye;uniform mat4 vp;uniform float clockTime,rain,poop;
 varying mediump vec2 uv;varying mediump float alpha;
 void main(){
  float layer=corner.z;
- float speed=mix(1.05,16.,rain)*(.75+.6*layer);
+ float speed=mix(mix(1.05,16.,rain),8.5,poop)*(.75+.6*layer);
  float t=clockTime;
  vec3 point=seed*vec3(36.,12.,36.);
- point.y=mod(point.y-t*speed,12.);
- point.x+=mix(.52*t+.65*sin(1.7*t+seed.z*90.),-2.85*t,rain);
- point.z+=mix(.35*cos(t+seed.x*62.),.7*t,rain);
+ // Poops follow the height of the camera, so they are just as many on the hills.
+ float base=poop*(eye.y-5.);
+ point.y=base+mod(point.y-t*speed-base,12.);
+ point.x+=mix(.52*t+.65*sin(1.7*t+seed.z*90.),-2.85*t,rain)*(1.-poop);
+ point.z+=mix(.35*cos(t+seed.x*62.),.7*t,rain)*(1.-poop);
  point.xz=eye.xz+mod(point.xz-eye.xz+18.,36.)-18.;
  float d=distance(point,eye);
  vec3 right=vec3(vp[0][0],vp[1][0],vp[2][0]);
  vec3 up=vec3(vp[0][1],vp[1][1],vp[2][1]);
- float radius=(.016+.022*layer)*clamp(d*.21,.48,1.9);
+ float radius=mix((.016+.022*layer)*clamp(d*.21,.48,1.9),.13+.07*layer,poop);
  vec3 shift=mix(normalize(up)*radius,vec3(.047,.285,-.011)*(.65+.65*layer),rain)*corner.y;
  shift+=normalize(right)*corner.x*mix(radius,.009+min(d,14.)*.00055,rain);
  gl_Position=vp*vec4(point+shift,1.);
- uv=corner.xy;
+ // Tiny poops rock from side to side as they fall.
+ float tip=poop*.45*sin(t*5.+seed.x*80.);
+ uv=vec2(corner.x*cos(tip)-corner.y*sin(tip),corner.x*sin(tip)+corner.y*cos(tip));
  alpha=(.52+.46*layer)*(1.-smoothstep(12.,18.,d))*smoothstep(.85,2.8,d)*smoothstep(.04,.44,point.y);
 }`;
 const weatherFS=`precision mediump float;
-varying vec2 uv;varying float alpha;uniform highp float rain;
+varying vec2 uv;varying float alpha;uniform highp float rain,poop;
+// One coil of a tiny poop: height of its rounded surface towards the viewer, or -1 outside.
+float coil(vec2 c,vec2 r){vec2 q=(uv-c)/r;float k=1.-dot(q,q);return k>0.?sqrt(k):-1.;}
 void main(){
+ if(poop>.5){
+  float a=coil(vec2(0.,-.52),vec2(.78,.32)),b=coil(vec2(0.,-.08),vec2(.56,.29)),c=coil(vec2(.03,.30),vec2(.35,.25)),e=coil(vec2(.10,.60),vec2(.16,.24));
+  float h=max(max(a,b),max(c,e));
+  if(h<0.)discard;
+  vec3 tone=e>=h?vec3(.80,.50,.27):c>=h?vec3(.74,.44,.23):b>=h?vec3(.64,.35,.17):vec3(.52,.27,.13);
+  gl_FragColor=vec4(tone*(.52+.58*h)+.10*smoothstep(.86,1.,h),min(1.,alpha*2.));return;
+ }
  float fade=mix(1.-smoothstep(.35,1.,length(uv)),.43*(1.-abs(uv.x))*(1.-uv.y*.6),rain);
  gl_FragColor=vec4(mix(vec3(.99,1.,1.),vec3(.79,.9,1.),rain),alpha*fade);
 }`;
@@ -1306,7 +1321,7 @@ function makeWeather(ren){
   for(let [u,v] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])data.push(a,b,c,u,v,depth)
  }
  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
- const loc={};for(let k of ['eye','vp','clockTime','rain'])loc[k]=gl.getUniformLocation(program,k);
+ const loc={};for(let k of ['eye','vp','clockTime','rain','poop'])loc[k]=gl.getUniformLocation(program,k);
  return {program,buffer,loc}
 }
 function drawWeather(ren,weather,time){
@@ -1315,9 +1330,9 @@ function drawWeather(ren,weather,time){
  gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
  gl.vertexAttribPointer(ren.loc.p,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(ren.loc.n,3,gl.FLOAT,false,24,12);
  gl.uniform3fv(loc.eye,ren.eye);gl.uniformMatrix4fv(loc.vp,false,ren.vp);
- gl.uniform1f(loc.clockTime,time);gl.uniform1f(loc.rain,weather==='rain'?1:0);
+ gl.uniform1f(loc.clockTime,time);gl.uniform1f(loc.rain,weather==='rain'?1:0);gl.uniform1f(loc.poop,weather==='poop'?1:0);
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
- gl.drawArrays(gl.TRIANGLES,0,(weather==='rain'?2200:1550)*6);
+ gl.drawArrays(gl.TRIANGLES,0,({rain:2200,snow:1550,poop:380})[weather]*6);
  gl.depthMask(true);gl.disable(gl.BLEND);gl.useProgram(ren.pr)
 }
 
@@ -1391,7 +1406,7 @@ function castleWorld(g,at,length,P,cfg){
    const torch=at(d,8.34*s);actors.push({...torch,type:'torch',phase:k+s});
    const w=at(d+6.6,9.37*s),window=new Geometry(MAT.stone);
    window.box(0,6.53,0,3.5,4.46,.21,'#261e41');
-   window.as(MAT.glow).box(0,6.57,.14,2.98,3.95,.09,cfg.weather==='snow'?'#9ae6fc':cfg.weather==='rain'?'#6599eb':'#bd84fe');
+   window.as(MAT.glow).box(0,6.57,.14,2.98,3.95,.09,cfg.weather==='snow'?'#9ae6fc':cfg.weather==='rain'?'#6599eb':cfg.weather==='poop'?'#d9a25c':'#bd84fe');
    window.as(MAT.stone);for(const x of [-.78,0,.78])window.box(x,6.53,.22,.115,4,.09,'#383258');
    window.box(0,7.24,.23,3.1,.14,.1,'#383258');
    window.torus(0,9,.07,.87,.13,'#c7af91',1,1,PI/2,0,0,12);

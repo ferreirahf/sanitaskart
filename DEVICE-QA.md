@@ -17,6 +17,7 @@ Use this list on a physical iPhone and iPad. These are manual checks to perform,
 - [ ] Try all four items and incoming attacks. Verify the three-second hammer pass, lightning stun, projectile slowdown, and flight over traffic with speed retained on landing.
 - [ ] Collect a rival's mini poop. Award 10 points once. Confirm no points from your own exhaust, flight or another corridor. Check total points after returning to history.
 - [ ] Drive each of the six circuits. Check elevation, camera, wheel contact and road markings. In the castle, take a different branch each lap, confirm the merge and finish on the same line. Check that spectators, buildings and moving props stay clear.
-- [ ] Verify sunny, rainy and snowy previews without road flicker. Rotate the track manually. Look for clipping on the beach, at hilltops and under the castle arches while flying.
+- [ ] Verify sunny, rainy, snowy and poop-rain previews without road flicker. Rotate the track manually. Look for clipping on the beach, at hilltops and under the castle arches while flying.
+- [ ] Race in the poop rain (💩). Check smoothness, that the falling poops are easy to tell from the larger exhaust ones, and that driving over them adds no points.
 - [ ] After a 2.2.0 or later graphics change, race the Floresta and Bolo circuits on the oldest supported iPhone and iPad for several minutes. Check smoothness, heat, shadow edges, and that the picture stays sharp.
 - [ ] Finish both inside and outside the top three. Check the trophy, winner animation, sound, confetti or disappointed reaction, saved lap count, time, points and return to track selection.
