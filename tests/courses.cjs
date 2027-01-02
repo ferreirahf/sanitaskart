@@ -29,13 +29,13 @@ for(let i=0;i<tracks.length;i++)for(const seed of seeds.slice(i*2,i*2+2)){
   for(let p=.25;p<=L;p+=.25){const q=t.at(p,lane),d=Math.hypot(q.x-last.x,q.y-last.y,q.z-last.z);assert(d<.48,'Jump of '+d+' at '+p+' on '+name);if(Math.cos(q.tilt||0)<-.99)upside=true;last=q}
   assert(upside)
  }
- // Scenery keeps off the road and out of the way round the loops.
+ // The rainbow road glows like scenery does, so allow for its own slope there. Scenery keeps off the road and out of the way round the loops.
  const a=t.geom.a,cells=new Map(),key=(x,z)=>Math.floor(x/2)*999+Math.floor(z/2);
- for(let s=0;s<L;s++)for(const l of t.fork?.inside(s)?[-2.6,2.6]:[-4,-2,0,2,4]){const q=t.at(s,l);if(q.tilt&&q.y>6)continue;if(q.tilt)q.clear=offRoad(q,0,1.4,0);const k=key(q.x,q.z);(cells.get(k)||cells.set(k,[]).get(k)).push(q)}
+ for(let s=0;s<L;s++)for(const l of t.fork?.inside(s)?[-2.6,2.6]:[-4,-2,0,2,4]){const q=t.at(s,l);if(q.tilt&&q.y>6)continue;q.low=.25+(i===7?1.2*Math.abs(t.at(s+1,l).y-t.at(s-1,l).y)/2:0);if(q.tilt)q.clear=offRoad(q,0,1.4,0);const k=key(q.x,q.z);(cells.get(k)||cells.set(k,[]).get(k)).push(q)}
  for(let k=0;k<a.length;k+=9){
   assert(Number.isFinite(a[k]));
   if(laid.has(Math.floor((a[k+8]+.5)/2)))continue;const x=a[k],y=a[k+1],z=a[k+2];
-  for(const q of cells.get(key(x,z))||[])assert(q.tilt?Math.hypot(q.clear[0]-x,q.clear[1]-y,q.clear[2]-z)>.9:Math.hypot(q.x-x,q.z-z)>1.2||y<q.y+.25||y>q.y+3.6,'Scenery on '+name+' at '+[x,y,z])
+  for(const q of cells.get(key(x,z))||[])assert(q.tilt?Math.hypot(q.clear[0]-x,q.clear[1]-y,q.clear[2]-z)>.9:Math.hypot(q.x-x,q.z-z)>1.2||y<q.y+q.low||y>q.y+3.6,'Scenery on '+name+' at '+[x,y,z])
  }
  // A full field races it without overlapping, and nobody stops upside down.
  const car=(progress,lane)=>({progress,lane,speed:0,baseLane:lane,seed:0,max:32,finish:null});
