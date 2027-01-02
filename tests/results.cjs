@@ -8,7 +8,7 @@ for(let id of ['lineup','confetti','results','race','modal','modalContent','clos
 let poses=[],reactions=[];
 raceRenderer={begin(){},draw(g){if(g.cheering||!g.arm&&charCache.includes(g))poses.push(g)}};
 playResult=win=>reactions.push(win);selectPage=p=>page=p;
-for(let i=0;i<11;i++){
+for(let i=0;i<roster.length;i++){
  const unhappy=makeCharacter(i,true);
  assert(unhappy.a.every(Number.isFinite));assert.notDeepEqual(unhappy.a,makeCharacter(i).a);
  state.driver=i;startRace();race.elapsed=70;
@@ -24,5 +24,5 @@ for(let i=0;i<11;i++){
  el.nextCircuit.onclick();assert.equal(page,'tracks');assert.equal(race,null);
  console.log('verified place',i+1,order);
 }
-startRace();el.cancelRace.onclick();assert(race.paused);el.keepRacing.onclick();assert(!race.paused);el.cancelRace.onclick();el.abandon.onclick();assert(!race);assert.equal(state.history.length,11);assert.equal(page,'tracks');console.log('cancel and resume verified');
+startRace();el.cancelRace.onclick();assert(race.paused);el.keepRacing.onclick();assert(!race.paused);el.cancelRace.onclick();el.abandon.onclick();assert(!race);assert.equal(state.history.length,roster.length);assert.equal(page,'tracks');console.log('cancel and resume verified');
 `)
