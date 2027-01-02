@@ -14,5 +14,11 @@ assert.equal(models.size,33);
 state.driver=10;state.history=[{rank:11,driver:10,track:2,time:59},{rank:10,driver:9,track:0,time:89}];assert(validSave(JSON.parse(JSON.stringify(state))));
 startRace();race.count=0;tickRace(.01);assert(el.position.innerHTML.includes('/11'));assert.equal(race.player.id,10);
 state.driver=0;startRace();assert(race.racers.some(a=>a.id===10&&a!==race.player));
-console.log('Xixi player and AI, leaderboard, expression cache and mixed old/new save passed')
+assert.equal(decorParts.length,decor.length-6);
+const bare=makeKart(0,[],true).a.length;
+for(let i=0;i<decor.length;i++){const g=makeKart(0,[i],true);assert(g.a.length>bare,decor[i].name+' adds no parts');assert(g.a.every(Number.isFinite))}
+const every=decor.map((_,i)=>i);state.decors=every;state.driver=10;assert(validSave(JSON.parse(JSON.stringify(state))));
+assert(validSave({...state,decors:[0,5]}));assert(!validSave({...state,decors:[decor.length]}));
+mergeSave(JSON.parse(JSON.stringify(state)));assert.deepEqual(state.decors,every);startRace();
+console.log('Xixi player and AI, leaderboard, expression cache and mixed old/new save, every decoration passed')
 `)
